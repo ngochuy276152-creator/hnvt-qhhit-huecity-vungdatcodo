@@ -1,0 +1,43 @@
+{
+  "name": "hue-city-explorer",
+  "private": true,
+  "version": "1.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "build": "vite build",
+    "preview": "vite preview",
+    "data:fetch": "sh scripts/fetch/fetch-osm-all.sh",
+    "data:build": "node scripts/build-data.mjs",
+    "check:heights": "node scripts/checks/check-heights.mjs",
+    "check:burial": "node scripts/checks/check-burial.mjs",
+    "check:trees": "node scripts/checks/check-trees.mjs",
+    "check:boats": "node scripts/checks/check-boats.mjs",
+    "check:data": "node scripts/checks/check-data.mjs",
+    "check:types": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "check": "npm run check:types && npm run check:version && npm run check:heroes && npm run check:data && npm run check:heights && npm run check:burial && npm run check:overlap && npm run check:joints && npm run check:roofs && npm run test:joints && npm run check:markings && npm run check:labels && npm run check:tiles && npm run check:boats && npm run check:trees",
+    "check:heroes": "node scripts/checks/check-heroes.mjs",
+    "shot": "node scripts/shot.mjs",
+    "compare": "node scripts/compare.mjs",
+    "check:overlap": "node scripts/checks/check-overlap.mjs",
+    "check:joints": "node scripts/checks/check-joints.mjs",
+    "check:roofs": "node scripts/checks/check-roofs.mjs",
+    "check:labels": "node scripts/checks/check-label-tops.mjs",
+    "check:tiles": "node scripts/checks/check-tiles.mjs",
+    "test:joints": "node scripts/checks/test-joints-fixture.mjs",
+    "check:markings": "node scripts/checks/check-markings.mjs",
+    "check:version": "node scripts/checks/check-version.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.0",
+    "@fontsource/be-vietnam-pro": "^5.3.0",
+    "polygon-clipping": "^0.15.7",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}

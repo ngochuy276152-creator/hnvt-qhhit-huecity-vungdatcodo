@@ -1,0 +1,379 @@
+{
+ "about": "Section 7 points of interest: eateries, cafes and specialty shops. Each is a light marker (no 3D model). A POI is placed when it has `osm` ([\"way\"|\"node\", id] from data/raw) or `lat`/`lon`; one with neither is skipped with a warning. Names, addresses and text from the owner's Huế list (Dec 2026); coordinates are still to be filled in from OSM.",
+ "pois": [
+  {
+   "id": "poi-caphemuoi-1",
+   "n": {
+    "vi": "Cà phê Muối (quán gốc)",
+    "en": "Cà phê Muối (original cafe)"
+   },
+   "kind": {
+    "vi": "Quán cà phê",
+    "en": "Cafe"
+   },
+   "address": {
+    "vi": "10 Nguyễn Lương Bằng, P. Phú Hội",
+    "en": "10 Nguyen Luong Bang, Phu Hoi Ward"
+   },
+   "desc": {
+    "vi": "Quán cà phê vườn giản dị, nơi khai sinh món cà phê muối nổi tiếng.",
+    "en": "A humble garden cafe where Vietnam's famous salted coffee began."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-caphemuoi-2",
+   "n": {
+    "vi": "Cà phê Muối (Đặng Thái Thân)",
+    "en": "Cà phê Muối (Dang Thai Than)"
+   },
+   "kind": {
+    "vi": "Quán cà phê",
+    "en": "Cafe"
+   },
+   "address": {
+    "vi": "142 Đặng Thái Thân, P. Thuận Hoá",
+    "en": "142 Dang Thai Than, Thuan Hoa Ward"
+   },
+   "desc": {
+    "vi": "Cơ sở thứ hai của quán cà phê muối gốc, trong khu Hoàng thành.",
+    "en": "The second branch of the original salted-coffee cafe, near the Imperial City."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-bunbo-mekeo",
+   "n": {
+    "vi": "Bún bò Huế Mệ Kéo",
+    "en": "Mệ Kéo beef noodle soup"
+   },
+   "kind": {
+    "vi": "Quán ăn",
+    "en": "Eatery"
+   },
+   "address": {
+    "vi": "20 Bạch Đằng, P. Gia Hội",
+    "en": "20 Bach Dang, Gia Hoi Ward"
+   },
+   "desc": {
+    "vi": "Quán bún bò Huế gia đình nổi tiếng nhất, hoạt động hơn 70 năm.",
+    "en": "Huế's most famous family-run beef noodle soup eatery, open for over 70 years."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-bunbo-batuyet",
+   "n": {
+    "vi": "Bún bò Huế Bà Tuyết",
+    "en": "Bà Tuyết beef noodle soup"
+   },
+   "kind": {
+    "vi": "Quán ăn",
+    "en": "Eatery"
+   },
+   "address": {
+    "vi": "47 Nguyễn Công Trứ, P. Phú Hội",
+    "en": "47 Nguyen Cong Tru, Phu Hoi Ward"
+   },
+   "desc": {
+    "vi": "Quán bún bò lâu năm ở trung tâm bờ nam.",
+    "en": "A long-standing beef noodle restaurant in the central south bank."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-bunbo-ophuong",
+   "n": {
+    "vi": "Bún bò Huế O Phượng",
+    "en": "O Phượng beef noodle soup"
+   },
+   "kind": {
+    "vi": "Quán ăn",
+    "en": "Eatery"
+   },
+   "address": {
+    "vi": "24 Nguyễn Khuyến, P. Phú Nhuận",
+    "en": "24 Nguyen Khuyen, Phu Nhuan Ward"
+   },
+   "desc": {
+    "vi": "Quán bún bò được người địa phương và du khách yêu thích.",
+    "en": "A beloved local and tourist spot for traditional Huế beef noodle soup."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-comhen-hoadong",
+   "n": {
+    "vi": "Cơm hến Hoà Đồng",
+    "en": "Hoà Đồng clam rice"
+   },
+   "kind": {
+    "vi": "Quán ăn",
+    "en": "Eatery"
+   },
+   "address": {
+    "vi": "64/7 Ưng Bình, P. Vỹ Dạ",
+    "en": "64/7 Ung Binh, Vy Da Ward"
+   },
+   "desc": {
+    "vi": "Quán cơm hến gia đình trong một con hẻm nhỏ ở Vỹ Dạ.",
+    "en": "A family-run clam rice eatery tucked inside a small Vỹ Dạ alley."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-comhen-dapda",
+   "n": {
+    "vi": "Cơm hến Đập Đá",
+    "en": "Đập Đá clam rice"
+   },
+   "kind": {
+    "vi": "Quán ăn",
+    "en": "Eatery"
+   },
+   "address": {
+    "vi": "01 Hàn Mặc Tử, P. Vỹ Dạ",
+    "en": "01 Han Mac Tu, Vy Da Ward"
+   },
+   "desc": {
+    "vi": "Quán cơm hến lâu đời ngay chân cầu Đập Đá.",
+    "en": "A long-established clam rice shop at the foot of the Đập Đá bridge."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-banhbeo-bado",
+   "n": {
+    "vi": "Bánh bèo Bà Đỏ",
+    "en": "Bà Đỏ steamed rice cakes"
+   },
+   "kind": {
+    "vi": "Quán ăn",
+    "en": "Eatery"
+   },
+   "address": {
+    "vi": "08 Nguyễn Bỉnh Khiêm, P. Phú Cát",
+    "en": "08 Nguyen Binh Khiem, Phu Cat Ward"
+   },
+   "desc": {
+    "vi": "Quán chuyên bánh bèo, nậm, lọc, ram ít trong ngôi nhà rường có vườn.",
+    "en": "Specialises in Huế steamed rice cakes (bèo, nậm, lọc, ram ít) in a garden rường house."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-banhbeo-hangme",
+   "n": {
+    "vi": "Bánh bèo nậm lọc Hàng Me",
+    "en": "Hàng Me rice cakes"
+   },
+   "kind": {
+    "vi": "Quán ăn",
+    "en": "Eatery"
+   },
+   "address": {
+    "vi": "12 Võ Thị Sáu, P. Phú Hội",
+    "en": "12 Vo Thi Sau, Phu Hoi Ward"
+   },
+   "desc": {
+    "vi": "Quán bánh Huế nổi tiếng trong khu phố Tây.",
+    "en": "A famous Huế cake eatery in the Western Quarter."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-banhkhoai-lacthien",
+   "n": {
+    "vi": "Bánh khoái Lạc Thiện",
+    "en": "Lạc Thiện sizzling pancakes"
+   },
+   "kind": {
+    "vi": "Quán ăn",
+    "en": "Eatery"
+   },
+   "address": {
+    "vi": "06 Đinh Tiên Hoàng, P. Phú Hoà",
+    "en": "06 Dinh Tien Hoang, Phu Hoa Ward"
+   },
+   "desc": {
+    "vi": "Quán gia đình 80 năm tuổi, ngay ngoài cửa Thượng Tứ.",
+    "en": "An 80-year-old family eatery just outside the Thượng Tứ gate, known for bánh khoái."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-banhep-gia-di",
+   "n": {
+    "vi": "Bánh ép Gia Di",
+    "en": "Gia Di pressed pancakes"
+   },
+   "kind": {
+    "vi": "Quán ăn",
+    "en": "Eatery"
+   },
+   "address": {
+    "vi": "52 Bà Triệu, P. Phú Hội",
+    "en": "52 Ba Trieu, Phu Hoi Ward"
+   },
+   "desc": {
+    "vi": "Thương hiệu bánh ép được giới trẻ và du khách ưa chuộng (có nhiều chi nhánh).",
+    "en": "A pressed-pancake brand popular with young people and visitors (several branches)."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-chehem",
+   "n": {
+    "vi": "Chè Hẻm",
+    "en": "Chè Hẻm dessert shop"
+   },
+   "kind": {
+    "vi": "Món tráng miệng",
+    "en": "Dessert stall"
+   },
+   "address": {
+    "vi": "01 kiệt 29 Hùng Vương, P. Phú Hội",
+    "en": "01 Alley 29 Hung Vuong, Phu Hoi Ward"
+   },
+   "desc": {
+    "vi": "Quán chè trong hẻm nổi tiếng với chè cung đình và dân gian.",
+    "en": "A famous alley dessert shop serving royal and folk sweet soups."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-chemoton-dich",
+   "n": {
+    "vi": "Chè Mô Tôn Dịch",
+    "en": "Chè Mô Tôn Dịch stall"
+   },
+   "kind": {
+    "vi": "Món tráng miệng",
+    "en": "Dessert stall"
+   },
+   "address": {
+    "vi": "Công viên Thương Bạc, đường Trần Hưng Đạo",
+    "en": "Thuong Bac Park, Tran Hung Dao St."
+   },
+   "desc": {
+    "vi": "Quán chè vỉa hè với khoảng 20 loại chè bên bờ bắc sông.",
+    "en": "A street-side sweet-soup stall with about 20 varieties on the north riverfront."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-banhmi-otho",
+   "n": {
+    "vi": "Bánh mì Trường Tiền Ô Thọ",
+    "en": "Ô Thọ bánh mì"
+   },
+   "kind": {
+    "vi": "Quán ăn",
+    "en": "Eatery"
+   },
+   "address": {
+    "vi": "14 Trần Cao Vân, P. Phú Hội",
+    "en": "14 Tran Cao Van, Phu Hoi Ward"
+   },
+   "desc": {
+    "vi": "Quầy bánh mì khuya nổi tiếng cạnh cầu Trường Tiền.",
+    "en": "A celebrated late-night baguette stall beside Trường Tiền Bridge."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-mexung-thienhuong",
+   "n": {
+    "vi": "Mè xửng Thiên Hương",
+    "en": "Thiên Hương sesame candy"
+   },
+   "kind": {
+    "vi": "Đặc sản · Cửa hàng",
+    "en": "Specialty shop"
+   },
+   "address": {
+    "vi": "20 Chi Lăng, P. Gia Hội",
+    "en": "20 Chi Lang, Gia Hoi Ward"
+   },
+   "desc": {
+    "vi": "Cơ sở mè xửng lâu đời nhất Huế (thành lập 1940).",
+    "en": "Huế's oldest sesame candy producer and storefront (founded 1940)."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-mexung-namthuan",
+   "n": {
+    "vi": "Mè xửng Nam Thuận",
+    "en": "Nam Thuận sesame candy"
+   },
+   "kind": {
+    "vi": "Đặc sản · Cửa hàng",
+    "en": "Specialty shop"
+   },
+   "address": {
+    "vi": "135 Huỳnh Thúc Kháng, P. Đông Ba",
+    "en": "135 Huynh Thuc Khang, Dong Ba Ward"
+   },
+   "desc": {
+    "vi": "Thương hiệu mè xửng truyền thống bên sông Đông Ba.",
+    "en": "A major traditional sesame candy brand along the Đông Ba river."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  },
+  {
+   "id": "poi-nhasach-phuongnam",
+   "n": {
+    "vi": "Nhà sách Phương Nam",
+    "en": "Phương Nam bookstore"
+   },
+   "kind": {
+    "vi": "Đặc sản · Cửa hàng",
+    "en": "Specialty shop"
+   },
+   "address": {
+    "vi": "15 Lê Lợi, P. Phú Hội",
+    "en": "15 Le Loi St., Phu Hoi Ward"
+   },
+   "desc": {
+    "vi": "Nhà sách và văn phòng phẩm lớn nhất thành phố, ở bùng binh trung tâm.",
+    "en": "The city's largest bookstore and stationery centre, at the central roundabout."
+   },
+   "osm": null,
+   "lat": null,
+   "lon": null
+  }
+ ]
+}

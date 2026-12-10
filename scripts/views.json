@@ -1,0 +1,284 @@
+{
+  "_": "Named views for scripts/shot.mjs --view <name> and scripts/compare.mjs. Coordinates are scene metres: x east, y up, z south of the middle of cầu Trường Tiền; the river is at y 0 and the city's ground at y 2.6 (LAND_Y). A view is either a fixed camera (camera: { pos, target }) or an arrival: the camera starts at start, the visitor's pick of place runs (the same call a search result or a label makes), and frames are taken that many seconds into it. viewport is CSS pixels at device scale 1; look real|ink; time 0 morning, 1 afternoon, 2 evening; reducedMotion emulates prefers-reduced-motion. Add a view when a task needs one; change an existing view only on purpose, since earlier captures stop being comparable.",
+  "ngo-mon-arrival": {
+    "note": "A visitor over Trường Tiền searches for Ngọ Môn and flies there; landscape desktop window.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "start": { "pos": [-150, 240, 420], "target": [-650, 2.6, 150] },
+    "pick": "ngomon",
+    "frames": [0, 0.8, 1.6, 2.6, 4]
+  },
+  "truong-tien-river-level": {
+    "note": "Cầu Trường Tiền from a boat on the Hương, downstream (east) of the bridge, looking upstream.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [260, 2, -90], "target": [0, 8, 0] }
+  },
+  "le-loi-firefly-tree": {
+    "note": "Công trình Cây đom đóm trong công viên Lý Tự Trọng tại 117 Lê Lợi.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 2,
+    "camera": { "pos": [-520, 18, 655], "target": [-486, 7, 705] }
+  },
+  "hai-ba-trung-arrival": {
+    "note": "A visitor approaches the Hai Bà Trưng High School campus and the colonial school blocks along Lê Lợi.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "start": { "pos": [-330, 36, 710], "target": [-430, 8, 850] },
+    "pick": "haibatrung",
+    "frames": [0, 0.8, 1.6, 2.6, 4]
+  },
+  "hai-ba-trung-gate": {
+    "note": "Street-level view of the Hai Bà Trưng entrance gate facing in from Lê Lợi.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-321.3, 8, 917.5], "target": [-340.2, 5, 933.8] }
+  },
+  "ubnd-tp-hue-arrival": {
+    "note": "A visitor approaches the Hue City People's Committee headquarters at 16 Le Loi.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "start": { "pos": [-280, 55, 650], "target": [-386, 9, 770] },
+    "pick": "ubndtphue",
+    "frames": [0, 0.8, 1.6, 2.6, 4]
+  },
+  "dien-may-xanh-arrival": {
+    "note": "A visitor approaches the Điện Máy Xanh store at 1 Hà Nội.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "start": { "pos": [-2600, 28, -520], "target": [-2661, 6, -620] },
+    "pick": "dienmayxanh",
+    "frames": [0, 0.8, 1.6, 2.6, 4]
+  },
+  "junction-west-lanes": {
+    "note": "A junction west of the citadel's south-east corner, from above at an angle: lane markings, medians and pavement where four roads meet.",
+    "viewport": [1720, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-167.3, 85.8, -306.4], "target": [-234.3, 2.6, -207.5] }
+  },
+  "junction-bridge-west": {
+    "note": "Straight down on the brick bridge over the citadel moat at x -464, z -49, where its deck meets the street.",
+    "viewport": [1720, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-464.1, 85.6, -49.0], "target": [-464.1, 2.6, -49.1] }
+  },
+  "junction-phu-xuan-south": {
+    "note": "Straight down on the south end of cầu Phú Xuân, where the bridge, Hà Nội and Lê Lợi meet, with the slip roads between them (issue #67).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-240, 110, 545], "target": [-240, 2.6, 544.9] }
+  },
+  "junction-phu-xuan-north": {
+    "note": "Straight down on the north end of cầu Phú Xuân, where the bridge meets Trần Hưng Đạo and Lê Duẩn (issue #67).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-545, 100, 190], "target": [-545, 2.6, 189.9] }
+  },
+  "junction-truong-tien-north": {
+    "note": "Straight down on the north end of cầu Trường Tiền, where its approach meets Trần Hưng Đạo and Chương Dương (issue #67).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-195, 100, -180], "target": [-195, 2.6, -180.1] }
+  },
+  "junction-ly-thuong-kiet-ha-noi": {
+    "note": "Straight down on the six-way junction of Lý Thường Kiệt and Hà Nội (issue #67).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [212, 100, 578], "target": [212, 2.6, 577.9] }
+  },
+  "junction-phu-xuan-south-oblique": {
+    "note": "The south end of cầu Phú Xuân from above the Hà Nội side, looking north-west across the junction to the bridge (issue #67).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-150, 70, 610], "target": [-245, 2.6, 535] }
+  },
+  "thuong-tu-boat": {
+    "note": "A visitor's report of a boat running through a bridge: above cầu Cửa Thượng Tứ by the Citadel's east corner, where a moored sampan sat under the deck (shared link c=-436.7,48.1,-63.9 t=-458.9,-52.2 a=1.91 f=44.7 m=10r).",
+    "viewport": [1400, 733],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-436.7, 48.1, -63.9], "target": [-458.9, 2.6, -52.2] }
+  },
+  "courtyard-vac-ta-vu": {
+    "note": "Close view of the bronze cauldron (vạc đồng) before Tả Vu in the Cần Chánh court, from the axis side (src/landmarks/courtyard.js).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-1142.4, 4.0, -51.6], "target": [-1140.7, 3.3, -55.5] }
+  },
+  "courtyard-cannons-quang-duc": {
+    "note": "The five holy cannons (Cửu vị thần công, Ngũ hành) in their house inside Cửa Quảng Đức, from in front of the muzzles (src/landmarks/courtyard.js).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-1109.2, 4.6, 324.1], "target": [-1118.8, 3.4, 329.3] }
+  },
+  "courtyard-cannons-the-nhon": {
+    "note": "The four holy cannons (Cửu vị thần công, Tứ thời) in their house inside Cửa Thể Nhơn, from in front of the muzzles (src/landmarks/courtyard.js).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-822.8, 4.6, 113.2], "target": [-813.4, 3.4, 108.1] }
+  },
+  "thaihoa-kylan-front": {
+    "note": "The front of điện Thái Hòa from Long Trì just west of the axis: the pair of bronze kỳ lân at the foot of the middle flight and the one vạc on the hall's left, the east (src/landmarks/places/thaihoa.js).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-1097.9, 6.4, 51.9], "target": [-1102.6, 4.8, 30.4] }
+  },
+  "themieu-kylan-kiosk": {
+    "note": "The east bronze kỳ lân of Thế Miếu's court in its metal kiosk (thiết đình), from the walk side (src/landmarks/places/themieu.js).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-1261.0, 4.6, 212.5], "target": [-1256.9, 3.8, 199.6] }
+  },
+  "thaihoa-open-doors": {
+    "note": "Into điện Thái Hòa through the three open middle front bays, from Đan Bệ on the axis: the bronze cranes on tortoises either side of the throne bay (src/landmarks/places/thaihoa.js).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-1106.0, 9.6, 34.2], "target": [-1121.0, 6.8, 14.2] }
+  },
+  "north-bank-pavilion-yard": {
+    "note": "Straight down on the riverside park just west of cầu Trường Tiền's north end: the six-sided pavilion in its ring of path and the paved yards around it (issue #69).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-250, 110, -60], "target": [-250, 2.6, -59.9] }
+  },
+  "north-bank-pavilion-yard-oblique": {
+    "note": "The same park from the south-east at an angle, as the issue's screenshot sees it.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-215, 70, 40], "target": [-250, 2.6, -60] }
+  },
+  "ngo-mon-dich-mon": {
+    "note": "Standing in Ngọ Môn's forecourt between the wings, at eye height, looking at the west wing's inner face: Tả Dịch Môn and the west Giáp Môn from the side.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-1016.5, 4.2, 149.8], "target": [-1041.3, 3.2, 145.6] }
+  },
+  "ngu-binh-north": {
+    "note": "Núi Ngự Bình from the north, over the An Cựu quarter, looking south along the Citadel's axis at the flat top.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [690, 150, 1750], "target": [690, 80, 3020] }
+  },
+  "dcct-front": {
+    "note": "Nhà thờ Dòng Chúa Cứu Thế from the forecourt, about 70 m east of the front, matched to VietNamNet's front photograph (the stepped gable, the great window, the canopy).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [804, 5, 1201.5], "target": [722, 17, 1206.6] }
+  },
+  "dcct-aerial": {
+    "note": "Nhà thờ Dòng Chúa Cứu Thế from a drone over the crossroads east of the grounds, matched to VietNamNet's aerial (the front block and the crossing tower behind).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [863.7, 75, 1197.8], "target": [705, 10, 1207.6] }
+  },
+  "phucam-front": {
+    "note": "Phủ Cam from 20 m above the forecourt stair, about 50 m in front on the axis, matched to the Commons 2024 front photographs (the towers, the shoulders, the nave gable behind).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-145.4, 30, 1723.4], "target": [-90, 2.6, 1885.2] }
+  },
+  "phucam-aerial": {
+    "note": "Phủ Cam from above Đoàn Hữu Trưng, 170 m in front on the axis, looking down on the front and the cross plan.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-187, 70, 1602.7], "target": [-123.5, 12, 1787] }
+  },
+  "citadel-west-moat": {
+    "note": "The citadel's west face around cửa Chánh Tây, from outside above Lê Duẩn: the moat (Hộ Thành Hào) between Tây Thành Đài and Tây Thành Thủy Quan, crossed by cầu Chánh Tây.",
+    "viewport": [1720, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-3450, 650, -150], "target": [-2875, 2.6, -560] }
+  },
+  "elevation-ga-hue-street": {
+    "note": "Ga Huế's forecourt and the streets east of it from just above the rooftops (issue #73): houses, roads and the station seated on the raised plain south of the river.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-1060, 22, 1420], "target": [-1150, 4, 1355] }
+  },
+  "elevation-south-plain": {
+    "note": "The plain between Ga Huế and An Cựu from 120 m, looking north-west towards the river (issue #73): the half-metre swells of the elevation raster under the streets and houses.",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-350, 120, 2150], "target": [-800, 4, 1450] }
+  },
+  "elevation-tombs-far": {
+    "note": "The hills of the tombs from high over the city's south-west, looking south-west past lăng Tự Đức and Đồng Khánh towards Thiệu Trị (issue #73).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-1200, 420, 2300], "target": [-2200, 20, 4700] }
+  },
+  "junction-phu-xuan-south-slip": {
+    "note": "Close above the south end of cầu Phú Xuân, where slip road 1169319990 joins Hà Nội eastbound and the traffic island between them carries a tree (PR #80's leftovers).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-232, 50, 556], "target": [-232, 2.6, 555.9] }
+  },
+  "junction-trees-west": {
+    "note": "Straight down on a junction patch west of the Citadel (x −1516, z 1229) where four trees stood on the painted asphalt (PR #80's leftovers).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-1516, 60, 1229], "target": [-1516, 2.6, 1228.9] }
+  },
+  "junction-trees-south": {
+    "note": "Straight down on a junction patch in the south of the city (x −1056, z 2548) where four trees stood on the painted asphalt (PR #80's leftovers).",
+    "viewport": [1400, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-1056, 60, 2548], "target": [-1056, 2.6, 2547.9] }
+  },
+  "dap-da-island-bridge": {
+    "note": "North of Đập Đá, west of Nguyễn Sinh Cung: the wooden bridge (way 369554389) to Cù lao nhân tạo Nguyễn Sinh Cung and the riverside lanes beside it (shared link c=670.8,233.1,-528.2 t=627.2,-588.4 a=1.55 f=29 m=10r).",
+    "viewport": [1395, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [670.8, 233.1, -528.2], "target": [627.2, 2.6, -588.4] }
+  },
+  "giahoi-east-joint": {
+    "note": "East end of cầu Gia Hội where the twin bridge carriageways meet the approaches into Chi Lăng and Bạch Đằng (shared link c=47.7,113.4,-555.7 t=34.5,-579.8 a=1.55 f=38 m=10r).",
+    "viewport": [1395, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [47.7, 113.4, -555.7], "target": [34.5, 2.6, -579.8] }
+  },
+  "ngomon-forecourt-paths": {
+    "note": "Ngọ Môn front arches and forecourt from above cầu Ngoại Kim Thủy (shared link c=-1009.9,12.4,165.1 t=-1033.6,136.4 a=1.55 f=46 m=10r).",
+    "viewport": [1395, 900],
+    "look": "real",
+    "time": 1,
+    "camera": { "pos": [-1009.9, 12.4, 165.1], "target": [-1033.6, 2.6, 136.4] }
+  }
+}

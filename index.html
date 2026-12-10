@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f5efe2" />
+    <meta name="description" content="Huế, bên dòng Hương — khám phá trung tâm Huế trong không gian 3D dựng từ dữ liệu OpenStreetMap." />
+    <meta property="og:title" content="Huế · bên dòng Hương" />
+    <meta property="og:description" content="Huế, bên dòng Hương — khám phá trung tâm Huế trong không gian 3D dựng từ dữ liệu OpenStreetMap." />
+    <title>Huế · bên dòng Hương</title>
+    <link rel="icon" type="image/webp" href="./logo.svg.webp" />
+    <link rel="shortcut icon" type="image/webp" href="./logo.svg.webp" />
+    <link rel="apple-touch-icon" href="./logo.svg.webp" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <canvas id="scene" role="img" aria-label="Mô hình 3D trung tâm Huế"></canvas>
+    <div id="labels" aria-hidden="false"></div>
+
+    <div id="top-left">
+      <div id="plaque" class="glass">
+        <div class="plaque-head">
+          <span class="seal" role="img" aria-label="Logo Huế" title="Huế · bên dòng Hương"></span>
+          <div class="plaque-titles">
+            <h1>Huế</h1>
+            <span id="plaque-sub" class="plaque-sub"></span>
+          </div>
+        </div>
+        <div id="plaque-stats" class="plaque-stats">
+          <div class="stat"><b id="stat-buildings">—</b><span data-t="statBuildings"></span></div>
+          <div class="stat"><b id="stat-places">—</b><span data-t="statPlaces"></span></div>
+          <div class="stat"><b id="stat-coords">16.46°N</b><span data-t="statRiver"></span></div>
+        </div>
+      </div>
+
+      <header id="search" role="search">
+        <div class="bar glass">
+          <span class="seal mob-seal" role="img" aria-label="Logo Huế" title="Huế · bên dòng Hương"></span>
+          <button id="q-toggle" class="icon small" type="button" aria-controls="panel" aria-expanded="false">
+            <svg viewBox="0 0 24 24" class="glass-ic"><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /></svg>
+          </button>
+          <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" />
+          <span class="kbd" aria-hidden="true">/</span>
+          <button id="q-clear" class="icon small" type="button" hidden><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
+        </div>
+        <div id="panel" class="glass" hidden>
+          <div id="kinds" role="group"></div>
+          <div id="results" role="listbox"></div>
+          <p id="no-results" hidden></p>
+        </div>
+      </header>
+
+      <aside id="card" class="glass" aria-labelledby="card-name" hidden>
+        <button id="card-close" class="icon small" type="button"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
+        <div id="card-scroll">
+          <figure id="card-media" hidden>
+            <button id="card-shot" type="button" disabled><img id="card-img" alt="" decoding="async" /></button>
+            <figcaption><span id="card-caption"></span> <span id="card-credit"></span></figcaption>
+          </figure>
+          <p id="card-kind"></p>
+          <h2 id="card-name" tabindex="-1"></h2>
+          <p id="card-when" hidden></p>
+          <p id="card-note"></p>
+          <div id="card-story" hidden></div>
+          <dl id="card-facts" hidden></dl>
+          <p id="card-sources" hidden></p>
+          <div class="card-foot">
+            <p id="card-meta"></p>
+            <button id="card-share" type="button"><svg viewBox="0 0 24 24"><circle cx="17.5" cy="6" r="2.5" /><circle cx="6.5" cy="12" r="2.5" /><circle cx="17.5" cy="18" r="2.5" /><path d="M8.7 10.8l6.6-3.6M8.7 13.2l6.6 3.6" /></svg><span data-t="share"></span></button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <nav id="places" aria-label="Địa danh"></nav>
+
+    <div id="top-right">
+      <div id="tools" class="glass">
+        <button id="btn-explore" class="u-btn" type="button" aria-pressed="false" title="Chế độ khám phá">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><polygon points="15.4 8.6 13.4 13.4 8.6 15.4 10.6 10.6" /></svg>
+          <span class="u-txt" data-t="exploreShort"></span>
+        </button>
+        <button id="btn-vr" class="u-btn" type="button" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2.5" /><path d="M9.5 17l1.5-2.5a1.2 1.2 0 0 1 2 0L14.5 17" /><circle cx="8" cy="12" r="1.5" /><circle cx="16" cy="12" r="1.5" /></svg>
+          <span class="u-txt" data-t="vrShort"></span>
+        </button>
+        <button id="btn-labels" class="u-btn on" type="button" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s5.8-5.1 5.8-9.8a5.8 5.8 0 1 0-11.6 0C6.2 14.9 12 20 12 20z" /><circle cx="12" cy="10.2" r="2" /></svg>
+          <span class="u-txt" data-t="labelsShort"></span>
+        </button>
+        <button id="btn-look" class="u-btn" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5l5 5-9.5 9.5H5v-5z" /><path d="M12 7l5 5" /></svg>
+          <span class="u-txt" data-t="lookShort"></span>
+        </button>
+        <span class="u-div" aria-hidden="true"></span>
+        <div id="capture-wrap">
+          <button id="btn-capture" class="u-btn icon-only" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="capture-menu">
+            <svg viewBox="0 0 24 24"><path d="M4 8.5a2 2 0 0 1 2-2h2.2l1.4-2h4.8l1.4 2H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><circle cx="12" cy="13" r="3.2" /></svg>
+          </button>
+          <div id="capture-menu" class="glass" role="menu" hidden>
+            <button type="button" role="menuitem" data-preset="screen"><span data-t="captureScreen"></span><small></small></button>
+            <button type="button" role="menuitem" data-preset="2x"><span data-t="capture2x"></span><small></small></button>
+            <button type="button" role="menuitem" data-preset="4k"><span data-t="capture4k"></span><small></small></button>
+          </div>
+        </div>
+        <div id="graphics-wrap">
+          <button id="btn-graphics" class="u-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="graphics-menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M19 17h1" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="17.5" cy="17" r="2" /></svg>
+            <span class="u-txt" data-t="gfxShort"></span>
+          </button>
+          <div id="graphics-menu" class="glass" role="dialog" aria-labelledby="gfx-menu-title" hidden>
+            <p id="gfx-menu-title" class="gfx-head" data-t="gfxTitle"></p>
+            <div class="gfx-presets" role="radiogroup">
+              <button type="button" role="radio" data-gfx-preset="smooth" aria-checked="false" data-t="gfxPresetSmooth"></button>
+              <button type="button" role="radio" data-gfx-preset="balanced" aria-checked="true" data-t="gfxPresetBalanced"></button>
+              <button type="button" role="radio" data-gfx-preset="ultra" aria-checked="false" data-t="gfxPresetUltra"></button>
+            </div>
+            <div class="gfx-opts">
+              <label class="gfx-opt"><span data-t="gfxReflect"></span><input type="checkbox" data-gfx-opt="reflect" /></label>
+              <label class="gfx-opt"><span data-t="gfxAO"></span><input type="checkbox" data-gfx-opt="ao" /></label>
+              <label class="gfx-opt"><span data-t="gfxBloom"></span><input type="checkbox" data-gfx-opt="bloom" /></label>
+              <label class="gfx-opt"><span data-t="gfxShafts"></span><input type="checkbox" data-gfx-opt="shafts" /></label>
+              <label class="gfx-opt"><span data-t="gfxDOF"></span><input type="checkbox" data-gfx-opt="dof" /></label>
+            </div>
+          </div>
+        </div>
+        <button id="btn-share" class="u-btn icon-only" type="button">
+          <svg viewBox="0 0 24 24"><circle cx="17.5" cy="6" r="2.5" /><circle cx="6.5" cy="12" r="2.5" /><circle cx="17.5" cy="18" r="2.5" /><path d="M8.7 10.8l6.6-3.6M8.7 13.2l6.6 3.6" /></svg>
+        </button>
+        <div id="seg-lang" class="seg text" role="radiogroup">
+          <button type="button" role="radio" data-lang="vi" lang="vi" title="Tiếng Việt" aria-label="Tiếng Việt" aria-checked="true">VI</button>
+          <button type="button" role="radio" data-lang="en" lang="en" title="English" aria-label="English" aria-checked="false">EN</button>
+        </div>
+        <button id="btn-about" class="u-btn icon-only" type="button">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5" /><circle cx="12" cy="7.8" r="0.9" class="fill" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="nav">
+      <button id="btn-home" class="icon compass glass" type="button">
+        <svg viewBox="0 0 48 48" id="compass-rose">
+          <circle cx="24" cy="24" r="20" class="ring" />
+          <g id="needle">
+            <path d="M24 7l4.5 17h-9z" class="north" />
+            <path d="M24 41l4.5-17h-9z" class="south" />
+            <text x="24" y="5.5" text-anchor="middle">B</text>
+          </g>
+        </svg>
+      </button>
+      <div class="zoom-pill glass desk">
+        <button id="btn-zin" class="z-btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" /></svg></button>
+        <span class="z-div" aria-hidden="true"></span>
+        <button id="btn-zout" class="z-btn" type="button"><svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg></button>
+      </div>
+    </div>
+
+    <div id="hint" class="glass" role="status"></div>
+
+    <section id="explore-hud" aria-live="polite" hidden>
+      <!-- Desktop top-left rectangular minimap with HP/Armor/Special bars; Mobile top-left rounded minimap -->
+      <button id="explore-radar-wrap" type="button" class="exp-radar glass" aria-label="Bản đồ thu nhỏ — chạm để mở bản đồ toàn thành phố Huế">
+        <canvas id="explore-minimap" width="236" height="148" role="img" aria-label="Bản đồ nhỏ các địa danh quanh bạn"></canvas>
+        <div class="exp-radar-bars" aria-hidden="true">
+          <div class="stat-bar health"><i id="bar-health-fill" style="width:100%"></i></div>
+          <div class="stat-bar armor"><i id="bar-armor-fill" style="width:100%"></i></div>
+          <div class="stat-bar special"><i id="bar-special-fill" style="width:100%"></i></div>
+        </div>
+        <span class="exp-radar-hint" data-t="expMapHint"></span>
+      </button>
+
+      <!-- Top-right HUD: auto-shows on Desktop when stats/weapon/wanted change; always shown on Mobile -->
+      <div id="exp-status-wrap">
+        <div id="exp-status-stats" class="exp-status-card glass">
+          <div id="exp-wanted" class="exp-wanted" aria-label="Truy nã">
+            <span class="w-star" aria-hidden="true">★</span>
+            <span class="w-star" aria-hidden="true">★</span>
+            <span class="w-star" aria-hidden="true">★</span>
+            <span class="w-star" aria-hidden="true">★</span>
+            <span class="w-star" aria-hidden="true">★</span>
+          </div>
+          <div class="exp-mob-bars" aria-hidden="true">
+            <div class="stat-bar health"><i id="mob-health-fill" style="width:100%"></i></div>
+            <div class="stat-bar armor"><i id="mob-armor-fill" style="width:100%"></i></div>
+          </div>
+          <div class="exp-cash-row">
+            <span id="exp-clock">16:25</span>
+            <strong id="exp-money">1.500.000₫</strong>
+            <span id="exp-money-delta" hidden></span>
+          </div>
+          <button id="btn-exp-weapon" type="button" class="exp-weapon-btn" aria-label="Vũ khí & trang bị">
+            <svg id="exp-weapon-icon" viewBox="0 0 24 24" aria-hidden="true"></svg>
+            <span id="exp-weapon-name"></span>
+          </button>
+        </div>
+        <div id="exp-waypoint-chip" class="exp-chip glass" hidden></div>
+        <div id="exp-flight-badge" class="exp-flight-badge glass" hidden></div>
+        <div id="exp-toast" class="exp-toast glass" hidden></div>
+      </div>
+
+      <!-- Contextual [F] vehicle/aircraft entry chip -->
+      <div id="exp-interact-chip" class="exp-interact-chip glass" hidden></div>
+
+      <!-- Desktop controls strip -->
+      <p id="explore-controls" class="glass desk" data-t="exploreControls"></p>
+
+      <!-- Mobile bottom-left movement cluster: virtual analog joystick (foot) / left-right steering arrows (driving) -->
+      <div id="exp-mob-move" aria-label="Điều khiển di chuyển">
+        <div id="exp-joystick" class="exp-joystick glass" role="application" aria-label="Cần điều khiển di chuyển">
+          <div id="exp-joystick-knob" class="exp-joystick-knob"></div>
+        </div>
+        <div id="exp-steer-arrows" class="exp-steer-arrows">
+          <button id="btn-steer-left" type="button" class="mob-btn steer" aria-label="Rẽ trái">◀</button>
+          <button id="btn-steer-right" type="button" class="mob-btn steer" aria-label="Rẽ phải">▶</button>
+        </div>
+      </div>
+
+      <!-- Mobile bottom-right contextual actions: foot vs driving/flying -->
+      <div id="exp-mob-actions" aria-label="Nút hành động">
+        <div id="exp-foot-actions" class="mob-act-cluster">
+          <button id="btn-mob-use" type="button" class="mob-btn primary"><span data-t="expUse"></span></button>
+          <button id="btn-mob-sprint" type="button" class="mob-btn" aria-pressed="false"><span data-t="expSprint"></span></button>
+          <button id="btn-mob-jump" type="button" class="mob-btn"><span data-t="exploreJump"></span></button>
+          <button id="btn-mob-enter" type="button" class="mob-btn accent" aria-label="Lên phương tiện"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l1.8-4.5A2 2 0 0 1 8.7 7h6.6a2 2 0 0 1 1.9 1.5L19 13m-14 0h14v4H5zm2 4v1.5M17 17v1.5" /></svg></button>
+        </div>
+        <div id="exp-drive-actions" class="mob-act-cluster">
+          <button id="btn-mob-climb" type="button" class="mob-btn fly" aria-label="Bay lên">▲</button>
+          <button id="btn-mob-descend" type="button" class="mob-btn fly" aria-label="Hạ xuống">▼</button>
+          <button id="btn-mob-drift" type="button" class="mob-btn drift"><span data-t="expDrift"></span></button>
+          <button id="btn-mob-gas" type="button" class="mob-btn gas"><span data-t="expGas"></span></button>
+          <button id="btn-mob-brake" type="button" class="mob-btn brake"><span data-t="expBrake"></span></button>
+          <button id="btn-mob-horn" type="button" class="mob-btn"><span data-t="expHorn"></span></button>
+          <button id="btn-mob-exit-veh" type="button" class="mob-btn accent" aria-label="Xuống phương tiện"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg></button>
+        </div>
+      </div>
+
+      <!-- Center Radial Weapon Wheel (Hold Tab on PC / tap weapon button on Mobile) -->
+      <div id="weapon-wheel" hidden>
+        <div class="wheel-ring glass">
+          <div id="wheel-slices"></div>
+          <div class="wheel-center">
+            <small data-t="expWheelTitle"></small>
+            <strong id="wheel-item-name"></strong>
+            <span id="wheel-item-desc"></span>
+            <em id="wheel-item-action"></em>
+          </div>
+          <p class="wheel-hint" data-t="expWheelHint"></p>
+        </div>
+      </div>
+
+      <!-- Full City Interactive Map Modal -->
+      <div id="full-map-modal" hidden>
+        <div class="full-map-card glass">
+          <div class="full-map-head">
+            <div>
+              <h3 data-t="expMapTitle"></h3>
+              <p id="full-map-info"></p>
+            </div>
+            <div class="full-map-actions">
+              <button id="btn-map-clear-wp" type="button" class="map-pill" data-t="expMapClear" hidden></button>
+              <button id="btn-map-close" type="button" class="map-pill primary" data-t="expMapClose"></button>
+            </div>
+          </div>
+          <canvas id="full-map-canvas" width="900" height="580"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <div id="actions" class="glass">
+      <div class="time-head">
+        <span class="time-title" data-t="timeOfDay"></span>
+        <button id="btn-rain" class="rain-pill" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M7 14.5a4 4 0 01.6-7.95A5 5 0 0117.3 8a3.3 3.3 0 01-.3 6.5z" /><path d="M9 17.5l-1 2.5M13 17.5l-1 2.5M17 17.5l-1 2.5" /></svg>
+          <span data-t="rain"></span>
+        </button>
+      </div>
+      <div class="time-slider-wrap">
+        <input id="time-slider" type="range" min="0" max="2" step="0.01" value="1" />
+      </div>
+      <div id="seg-time" class="time-ticks" role="radiogroup">
+        <button type="button" role="radio" data-time="0" aria-checked="false"></button>
+        <button type="button" role="radio" data-time="1" aria-checked="true"></button>
+        <button type="button" role="radio" data-time="2" aria-checked="false"></button>
+      </div>
+      <div id="seg-season" class="season-row" role="radiogroup">
+        <button type="button" role="radio" data-season="0" aria-checked="false"></button>
+        <button type="button" role="radio" data-season="1" aria-checked="true"></button>
+        <button type="button" role="radio" data-season="2" aria-checked="false"></button>
+        <button type="button" role="radio" data-season="3" aria-checked="false"></button>
+      </div>
+    </div>
+
+    <button id="attrib" type="button"></button>
+
+    <dialog id="about" class="glass" aria-labelledby="about-title">
+      <button id="about-close" class="icon small" type="button"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
+      <h2 id="about-title"></h2>
+      <div id="about-body"></div>
+      <label class="switch"><input id="osm-only" type="checkbox" /><span data-t="osmOnly"></span></label>
+      <p class="fine" id="about-fine"></p>
+    </dialog>
+
+    <div id="intro-overlay" hidden>
+      <div class="intro-dock glass">
+        <span class="intro-corner tl" aria-hidden="true"></span>
+        <span class="intro-corner tr" aria-hidden="true"></span>
+        <span class="intro-corner bl" aria-hidden="true"></span>
+        <span class="intro-corner br" aria-hidden="true"></span>
+        <div class="intro-head">
+          <img class="intro-image" src="./CTT.webp" alt="Cầu Trường Tiền bắc qua sông Hương">
+          <div class="intro-titles">
+            <span class="intro-kicker" data-t="introKicker"></span>
+            <h2>Huế</h2>
+            <p class="intro-meta" data-t="introMeta"></p>
+          </div>
+        </div>
+        <p class="intro-sub" data-t="introSub"></p>
+        <div class="intro-choices">
+          <button id="btn-intro-explore" class="intro-choice primary" type="button">
+            <div class="choice-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><polygon points="15.4 8.6 13.4 13.4 8.6 15.4 10.6 10.6" /></svg>
+            </div>
+            <span>
+              <strong data-t="introExplore"></strong>
+              <small data-t="introExploreDesc"></small>
+            </span>
+            <span class="choice-arrow" aria-hidden="true">➔</span>
+          </button>
+          <button id="btn-intro-discover" class="intro-choice secondary" type="button">
+            <div class="choice-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s5.8-5.1 5.8-9.8a5.8 5.8 0 1 0-11.6 0C6.2 14.9 12 20 12 20z" /><circle cx="12" cy="10.2" r="2" /></svg>
+            </div>
+            <span>
+              <strong data-t="introDiscover"></strong>
+              <small data-t="introDiscoverDesc"></small>
+            </span>
+            <span class="choice-arrow" aria-hidden="true">➔</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loader">
+      <div class="loader-stage">
+        <span class="loader-corner tl" aria-hidden="true"></span>
+        <span class="loader-corner tr" aria-hidden="true"></span>
+        <span class="loader-corner bl" aria-hidden="true"></span>
+        <span class="loader-corner br" aria-hidden="true"></span>
+        <div class="loader-emblem">
+          <span class="seal big" role="img" aria-label="Logo Huế" title="Huế · bên dòng Hương"></span>
+          <span id="loader-kicker" class="loader-kicker">CỐ ĐÔ · KINH THÀNH &amp; DÒNG HƯƠNG</span>
+        </div>
+        <h1>Huế</h1>
+        <p id="loader-subtitle" class="loader-sub">Không gian 3D di sản bên dòng Hương</p>
+        <img class="loader-crest" src="./CTT.webp" alt="Cầu Trường Tiền trên sông Hương">
+        <p id="loader-text"></p>
+        <div class="bar"><i id="loader-bar"></i></div>
+        <!-- shown instead of the bar when the scene cannot start (no WebGL, or a load error): src/ui/fallback.js -->
+        <div id="fail" hidden>
+          <h2 id="fail-title"></h2>
+          <p id="fail-body"></p>
+          <p id="fail-alt"></p>
+          <div class="fail-actions">
+            <button id="btn-retry" class="tog primary" type="button"></button>
+            <button id="btn-browse" class="tog" type="button" hidden></button>
+          </div>
+          <p id="fail-status" role="status"></p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Kick off data reads right after module preloads are queued: serve from versioned Cache Storage in <5 ms on
+      // repeat visits, or stream from network in parallel with JS download without starving the UI/search chunks.
+      (function () {
+        var nogl = /[?&]nogl(?:=|&|$)/.test(location.search);
+        var hasGL = !nogl && typeof WebGLRenderingContext !== 'undefined';
+        var cname = '__HUE_CACHE_NAME__';
+        var cp = typeof caches !== 'undefined' && caches.open ? caches.open(cname).catch(function () { return null; }) : Promise.resolve(null);
+        var get = function (p, low) {
+          return cp.then(function (c) { return c ? c.match(p) : null; }).then(function (hit) {
+            return hit && hit.ok ? hit : fetch(p, low ? { priority: 'low' } : undefined);
+          }).catch(function () { return null; });
+        };
+        window.__hueEarlyFetch = {
+          places: get('./data/places.json', false),
+          hueJson: hasGL ? get('./data/hue.json', false) : null,
+          hueBin: hasGL ? get('./data/hue.bin', true) : null,
+        };
+      })();
+    </script>
+  </body>
+</html>

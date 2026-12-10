@@ -1,0 +1,11 @@
+{
+  "name": "Huế · bên dòng Hương",
+  "description": "A 3D model and interactive explorer of Huế in the browser using Three.js and Vite.",
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ],
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

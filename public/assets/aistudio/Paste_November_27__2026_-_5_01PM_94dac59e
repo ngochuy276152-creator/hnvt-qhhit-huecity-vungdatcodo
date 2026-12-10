@@ -1,0 +1,1335 @@
+hãy giúp tôi phát triển trang web có độ họa tốt hơn và nhân vật + xe cộ đẹp hơn, chân thực hơn. hướng đến một ứng dụng game thực tế ảo, thế giới mở. tinh gọn thuật toán và tối ưu dữ liệu. phát triển ứng dụng trở nên đẹp nhất chân thực nhất
+
+Tôi sẽ giải nén và đọc toàn bộ mã nguồn dự án Huế City để nắm cấu trúc hiện tại trước khi nâng cấp.
+
+Dự án khá lớn (~62k dòng TypeScript). Tôi đọc tiếp các phần liên quan trực tiếp: vòng lặp render, hậu kỳ, chế độ khám phá (nhân vật/xe) và người đi bộ.
+
+Request
+cat src/main.ts
+Response
+Output too large (37.4KB). Full output saved to: /root/.claude/projects/-home-claude/7b0a5197-a173-505d-843a-c68684aeee96/tool-results/bv4asecvz.txt
+
+Preview (first 2KB):
+import '@fontsource/be-vietnam-pro/400.css';
+import '@fontsource/be-vietnam-pro/500.css';
+import '@fontsource/be-vietnam-pro/600.css';
+import '@fontsource-variable/fraunces/wght.css';
+import '@fontsource-variable/fraunces/wght-italic.css';
+import './ui/style.css';
+
+import * as THREE from 'three';
+import { LAND_Y, quality } from './config.ts';
+import { buildCity, updateDetail } from './geo/city.ts';
+import { createHeroLoader } from './geo/hero-gltf.ts';
+import { releaseAfterUpload, releasedCount, KEEP_GEOMETRY } from './geo/release.ts';
+import { hydrateHueData, decodeTileBin } from './geo/codec.ts';
+import { buildLandmarks } from './landmarks/build.ts';
+import { buildDeferredPlaces } from './landmarks/places/index.ts';
+import { shared } from './geo/materials.ts';
+import { buildSky } from './env/sky.ts';
+import { buildWater } from './env/water.ts';
+import { buildRain } from './env/rain.ts';
+import { createMood } from './env/mood.ts';
+import { createPost } from './env/post.ts';
+import { createIBL } from './env/ibl.ts';
+import { createCascades } from './env/csm.ts';
+import { createCamera, fromForm } from './camera/controls.ts';
+import { createExploreMode } from './camera/explore.ts';
+import { createLabels } from './ui/labels.ts';
+import { createUI } from './ui/ui.ts';
+import { createShare } from './ui/share.ts';
+import { createCapture, type CapturePreset } from './ui/capture.ts';
+import { VIEWS } from './ui/content.ts';
+import { rise } from './geo/terrain.ts';
+import { createFallback } from './ui/fallback.ts';
+
+const DECIMETRES_PER_METRE = 10;
+const MAX_POST_PIXELS = 3.7e6;
+const TILE_PREFETCH_CONCURRENCY = 6;
+const TILE_FRAME_BUDGET_MS = 6;
+const CAMERA_BOUNDS_INSET_M = 250;
+const SUN_SHADOW_RADIUS = 2.4;
+const SKY_FAR_SCALE = 0.9;
+const GLOW_VISIBLE_THRESHOLD = 0.01;
+const MAX_FRAME_DT_S = 0.05;
+const DRIFT_START_DELAY_MS = 1400;
+
+const LOADER_PROGRESS = {
+  indexReady: 0.05,
+  geometryLoaded: 0.15,
+  cityBuilt: 0.55,
+  landmarksBuilt: 0.8,
+  done: 1,
+} as const;
+
+...
+Request
+cat src/env/post.ts
+Response
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+
+const VERT = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
+
+const POST_CFG = {
+  initialTargetSize: 4,
+  minBufferSize: 2,
+  msaaSamples: 4,
+  defaultFocusM: 800,
+  defaultAperture: 0.6,
+  defaultMaxBlurPx: 8,
+  dofMinMaxBlurPx: 4,
+  dofHeightDivisor: 130,
+  dofSkipCocPx: 0.7,
+  penMinWidthPx: 1.3,
+  penHeightDivisor: 620,
+  bloomInitialStrength: 0.32,
+  bloomRadius: 0.55,
+  bloomThreshold: 1.0,
+  bloomMinEnabledStrength: 0.08,
+  vignetteBase: 0.15,
+  vignetteNightBoost: 0.15,
+  aoInkReduction: 0.3,
+  aoWeatherReduction: 0.35,
+  aoGlowWeight: 0.6,
+  bloomBaseStrength: 0.3,
+  bloomNightBoost: 0.3,
+  bloomInkReduction: 0.55,
+} as const;
+
+// Ambient occlusion from the depth buffer alone (normals are rebuilt from depth, which suits
+// flat-faced buildings), blurred with respect to depth, then multiplied in with a cool tint.
+// The same pass applies a light grade and vignette.
+class OcclusionPass extends Pass {
+  camera: THREE.PerspectiveCamera;
+  strength: number;
+  aoRT: THREE.WebGLRenderTarget;
+  blurRT: THREE.WebGLRenderTarget;
+  aoMat: THREE.ShaderMaterial;
+  blurMat: THREE.ShaderMaterial;
+  compMat: THREE.ShaderMaterial;
+  focus: number;
+  aperture: number;
+  compRT: THREE.WebGLRenderTarget;
+  dofMat: THREE.ShaderMaterial;
+  quad: FullScreenQuad;
+  skipAO: boolean;
+  whiteTex: THREE.DataTexture;
+
+  constructor(camera: THREE.PerspectiveCamera) {
+    super();
+    this.camera = camera;
+    this.strength = 1;
+    const half = { type: THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+    this.aoRT = new THREE.WebGLRenderTarget(4, 4, half);
+    this.blurRT = new THREE.WebGLRenderTarget(4, 4, half);
+    const depthUniforms = () => ({ tDepth: { value: null }, uNearFar: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2() } });
+    this.aoMat = new THREE.ShaderMaterial({
+      uniforms: { ...depthUniforms(), uTan: { value: new THREE.Vector2() }, uProjScale: { value: 1 }, uStrength: { value: 1 } },
+      vertexShader: VERT,
+      depthTest: false, depthWrite: false,
+      fragmentShader: /* glsl */ `
+        #include <packing>
+        uniform sampler2D tDepth; uniform vec2 uNearFar, uRes, uTan; uniform float uProjScale, uStrength;
+        varying vec2 vUv;
+        float viewZ( vec2 uv ) { return perspectiveDepthToViewZ( texture2D( tDepth, uv ).x, uNearFar.x, uNearFar.y ); }
+        vec3 viewPos( vec2 uv, float z ) { return vec3( ( uv * 2.0 - 1.0 ) * uTan * -z, z ); }
+        float ign( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
+        void main() {
+          float d = texture2D( tDepth, vUv ).x;
+          if ( d >= 0.999995 ) { gl_FragColor = vec4( 1.0 ); return; }
+          float z = perspectiveDepthToViewZ( d, uNearFar.x, uNearFar.y );
+          vec3 P = viewPos( vUv, z );
+          vec2 px = 1.0 / uRes;
+          vec3 Pr = viewPos( vUv + vec2( px.x, 0.0 ), viewZ( vUv + vec2( px.x, 0.0 ) ) );
+          vec3 Pl = viewPos( vUv - vec2( px.x, 0.0 ), viewZ( vUv - vec2( px.x, 0.0 ) ) );
+          vec3 Pu = viewPos( vUv + vec2( 0.0, px.y ), viewZ( vUv + vec2( 0.0, px.y ) ) );
+          vec3 Pd = viewPos( vUv - vec2( 0.0, px.y ), viewZ( vUv - vec2( 0.0, px.y ) ) );
+          vec3 dx = abs( Pr.z - P.z ) < abs( P.z - Pl.z ) ? Pr - P : P - Pl;
+          vec3 dy = abs( Pu.z - P.z ) < abs( P.z - Pd.z ) ? Pu - P : P - Pd;
+          vec3 cr = cross( dx, dy );
+          float cl = length( cr );
+          vec3 N = cl > 1e-6 ? cr / cl : vec3( 0.0, 0.0, 1.0 );
+          float dist = -z;
+         
+
+Output truncated
+
+Reviewing the existing graphics pipeline for possible upgrades.
+Request
+sed -n 60,330p src/main.ts
+Response
+  north: [40, 55] as const,
+};
+
+const OVERVIEW_VIEW = {
+  refAspect: 1.4,
+  aspectExponent: 0.9,
+  offsetX: 4000,
+  height: 3300,
+  offsetZ: 5300,
+  flyDurationS: 3,
+} as const;
+
+const PLACE_PICK = {
+  maxMovePx: 6,
+  maxTapMs: 450,
+  reachM: { area: 0, island: 220, bridge: 150, default: 85 },
+  flyDurationS: 2.6,
+  portraitDistanceScale: 1.35,
+  flyDistanceMargin: 1.2,
+} as const;
+
+const DBLCLICK_ZOOM = {
+  distanceFactor: 0.45,
+  minDistanceM: 60,
+  flyDurationS: 1.1,
+} as const;
+
+const KEYBOARD_ZOOM = { inFactor: 0.65, outFactor: 1.5 } as const;
+
+const SHADOW_EXTENT = { minM: 260, maxM: 2600, distRatio: 0.8 } as const;
+
+const HIGH_ALT_FOG = { startM: 1000, endM: 3500, maxReduction: 0.78 } as const;
+const DOF_ALTITUDE = { startM: 85, endM: 380, maxAperture: 0.56 } as const;
+
+const ADAPTIVE_QUALITY = {
+  slowFrameMs: 42,
+  maxFrameCreditMs: 250,
+  triggerBudgetMs: 2500,
+  initialDetailReachLowM: 900,
+  initialDetailReachHighM: 1500,
+  tiers: [
+    { minPixelRatio: 1.0, pixelRatioStep: 0.25 },
+    { minPixelRatio: 1.0, pixelRatioStep: 0.2 },
+  ],
+} as const;
+
+const RESIZE_NONE = 0;
+const RESIZE_BUFFERS = 1;
+const RESIZE_FULL = 2;
+
+const canvas = document.getElementById('scene') as HTMLCanvasElement;
+// yield to the event loop between build steps (a message task is not throttled in background tabs, unlike rAF and timers)
+const nextMacrotask = () => new Promise<void>((resolve) => {
+  const channel = new MessageChannel();
+  channel.port1.onmessage = () => resolve();
+  channel.port2.postMessage(0);
+});
+
+// `?nogl` (debugging): behave as a device without WebGL, so the recovery screen and the 2D fallback can be tried
+const NOGL = new URLSearchParams(location.search).has('nogl');
+if (NOGL) {
+  const origGetContext = HTMLCanvasElement.prototype.getContext;
+  (HTMLCanvasElement.prototype as any).getContext = function (type: string, ...rest: any[]) {
+    return /webgl/i.test(type) ? null : (origGetContext as any).call(this, type, ...rest);
+  };
+}
+
+// The renderer doubles as the capability check, made before anything heavy is fetched. null when WebGL is unavailable;
+// the exception stays in the console. A second try without antialiasing and the high-performance hint catches the
+// drivers that refuse only those.
+function createRenderer() {
+  const attempts = [
+    { antialias: true, powerPreference: 'high-performance' as const },
+    { antialias: false },
+  ];
+  for (const opts of attempts) {
+    try { return new THREE.WebGLRenderer({ canvas, ...opts }); } catch (err) { console.error(err); }
+  }
+  return null;
+}
+
+declare const __APP_VERSION__: string | undefined;
+declare const __APP_COMMIT__: string | undefined;
+declare const __DATA_CACHE_NAME__: string | undefined;
+
+const DATA_CACHE_NAME = typeof __DATA_CACHE_NAME__ !== 'undefined'
+  ? __DATA_CACHE_NAME__
+  : `hue-data-${typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0'}-${typeof __APP_COMMIT__ !== 'undefined' ? __APP_COMMIT__ || 'local' : 'dev'}`;
+let dataCachePromise: Promise<Cache | null> | null = null;
+
+function openDataCache(): Promise<Cache | null> {
+  if (!dataCachePromise) {
+    dataCachePromise = (typeof caches !== 'undefined' && caches.open)
+      ? caches.open(DATA_CACHE_NAME).catch(() => null)
+      : Promise.resolve(null);
+  }
+  return dataCachePromise;
+}
+
+function pruneStaleDataCaches() {
+  if (typeof caches === 'undefined' || !caches.keys) return;
+  caches.keys().then((keys) => {
+    for (const key of keys) {
+      if (key.startsWith('hue-data-') && key !== DATA_CACHE_NAME) caches.delete(key).catch(() => {});
+    }
+  }).catch(() => {});
+}
+
+async function fetchCachedResponse(name: string, prestarted?: Promise<Response | null> | null): Promise<Response> {
+  const url = `${import.meta.env.BASE_URL}data/${name}`;
+  const cache = await openDataCache();
+  if (cache) {
+    const hit = await cache.match(url).catch(() => undefined);
+    if (hit && hit.ok) return hit;
+  }
+  const preRes = prestarted ? await prestarted : null;
+  const res = (preRes && preRes.ok) ? preRes : await fetch(url);
+  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+  if (cach
+
+Output truncated
+
+Request
+sed -n 1,200p src/camera/explore.ts
+Response
+import * as THREE from 'three';
+import { LAND_Y } from '../config.ts';
+import { rise } from '../geo/terrain.ts';
+import { obb, unflat } from '../geo/buf.ts';
+import { animateTraveler, createHueTraveler, resetTravelerPose, setTravelerVehiclePose } from './avatar.ts';
+import { animateVehicle, createHueScooter, createTourCar, type HueVehicleKind } from './vehicles.ts';
+import { createWorldCollision } from './collision.ts';
+
+const WALK_SPEED_MPS = 4.2;
+const RUN_SPEED_MPS = 8.5;
+const DISCOVERY_RADIUS_M = 55;
+const PLAYER_PITCH_MIN = -0.62;
+const PLAYER_PITCH_MAX = 0.3;
+const TRUONG_TIEN_DECK_LENGTH_M = 402.6;
+
+export function createExploreMode({ camera, controls, canvas, places, bounds, scene, bridge, map, roads, buildings, infill, trees, walls, innerWalls, land, gates, special, imperial, traffic, onChange }: any) {
+  const keys = new Set<string>();
+  const found = new Set<string>();
+  const aim = new THREE.Vector3();
+  const desiredCamera = new THREE.Vector3();
+  const traveler = createHueTraveler();
+  const car = createTourCar();
+  const scooter = createHueScooter();
+  traveler.root.visible = false;
+  scene.add(traveler.root, car.root, scooter.root);
+
+  let active = false;
+  let driving = false;
+  let selectedVehicle: HueVehicleKind = 'car';
+  let yaw = 0;
+  let pitch = -0.12;
+  let pointerDown = false;
+  let lastX = 0;
+  let lastY = 0;
+  let lastHud = 0;
+  let gait = 0;
+  let vehicleSpeed = 0;
+  let vehicleHint: string | null = null;
+  let verticalVelocity = 0;
+  let floorY = 0;
+  let jumpRequested = false;
+
+  const hud = document.getElementById('explore-hud')!;
+  const stateEl = document.getElementById('explore-state')!;
+  const nearbyEl = document.getElementById('explore-nearby')!;
+  const countEl = document.getElementById('explore-count')!;
+  const speedEl = document.getElementById('explore-speed')!;
+  const minimap = document.getElementById('explore-minimap') as HTMLCanvasElement;
+  const mapContext = minimap.getContext('2d');
+  const driveButton = document.getElementById('btn-drive')!;
+  const enterVehicleLabel = driveButton.textContent?.trim() || 'Lên xe · F';
+  const exitVehicleLabel = document.getElementById('explore-exit-drive-label')?.textContent?.trim() || 'Xuống xe · F';
+  const carButton = document.getElementById('btn-car')!;
+  const scooterButton = document.getElementById('btn-scooter')!;
+  const exitButton = document.getElementById('btn-explore-exit')!;
+  const toggleButton = document.getElementById('btn-explore')!;
+
+  const bridgeStart = bridge?.a?.map((value: number) => value / 10);
+  const bridgeEnd = bridge?.b?.map((value: number) => value / 10);
+  const bridgeCenter = bridge?.box?.c?.map((value: number) => value / 10);
+  const bridgeLength = bridgeStart && bridgeEnd ? TRUONG_TIEN_DECK_LENGTH_M : 0;
+  const bridgeDir = bridgeLength > 0 ? [(bridgeEnd[0] - bridgeStart[0]) / bridgeLength, (bridgeEnd[1] - bridgeStart[1]) / bridgeLength] : null;
+  const bridgeHalfWidth = bridge?.box?.d ? bridge.box.d / 20 : 0;
+
+  function groundY(x: number, z: number) {
+    if (bridgeDir && bridgeCenter && bridgeHalfWidth > 0) {
+      const dx = x - bridgeCenter[0];
+      const dz = z - bridgeCenter[1];
+      const along = dx * bridgeDir[0] + dz * bridgeDir[1];
+      const across = Math.abs(dx * -bridgeDir[1] + dz * bridgeDir[0]);
+      const coreHalfLength = bridgeLength / 2;
+      if (across <= bridgeHalfWidth + 1.4 && Math.abs(along) <= coreHalfLength + 34) {
+        const ramp = THREE.MathUtils.clamp((Math.abs(along) - coreHalfLength) / 34, 0, 1);
+        return THREE.MathUtils.lerp(6.4, LAND_Y + 0.08, ramp);
+      }
+    }
+    return LAND_Y + rise(x, z);
+  }
+
+  function phuVanLauSpawn() {
+    const place = places.find((item: any) => item.id === 'phuvanlau');
+    if (!place) return { x: bridgeCenter?.[0] ?? 0, z: bridgeCenter?.[1] ?? 0, yaw: 0 };
+    const flatRing = special?.phuvanlau?.ring;
+    const fit = flatRing ? obb(unflat(flatRing)) : { c: [place.x / 10, place.z / 10], a: 0 };
+    const centerX = fit.c[0] + (flatRing ? -1.4 : 0);
+    const centerZ = fit.c[1] + (flatRing ? 0.8 : 0);
+    let axis = [0.58, 0.81
+
+Output truncated
+
+Reviewing the game's existing explore mode and render loop.
+Request
+grep -n "requestAnimationFrame\|setAnimationLoop\|renderer\.\(setPixel\|toneMapping\|outputColor\|shadowMap\|render\)\|post\.render\|toneMapping\|function frame\|const frame\|createExploreMode\|explore\.\(update\|active\)" src/main.ts | head -50; sed -n 200,330p src/camera/explore.ts | head -5; grep -n "update(\|function update\|setTravelerVehiclePose\|animateTraveler\|animateVehicle" src/camera/explore.ts
+Response
+25:import { createExploreMode } from './camera/explore.ts';
+413:      const frameMs = now - lastTimestamp;
+634:  renderer.setPixelRatio(fitPixelRatio());
+636:  renderer.toneMapping = THREE.NeutralToneMapping;
+637:  renderer.shadowMap.enabled = true;
+638:  renderer.shadowMap.type = THREE.PCFShadowMap;
+685:  const draw = () => (usePost && post ? post.render() : renderer.render(scene, camera));
+695:  explorer = createExploreMode({
+747:    renderer.setPixelRatio(fitPixelRatio());
+876:    requestAnimationFrame(tick);
+900:    requestAnimationFrame(tick);
+  }
+
+  function drawMinimap(position: THREE.Vector3) {
+    if (!mapContext) return;
+    const ctx = mapContext;
+5:import { animateTraveler, createHueTraveler, resetTravelerPose, setTravelerVehiclePose } from './avatar.ts';
+6:import { animateVehicle, createHueScooter, createTourCar, type HueVehicleKind } from './vehicles.ts';
+339:  function updateCamera(dt: number) {
+390:    setTravelerVehiclePose(traveler, kind);
+479:      animateVehicle(vehicle, nextDistance, sideInput * traction, throttle !== 0 && Math.sign(throttle) !== Math.sign(previousSpeed));
+516:    animateTraveler(traveler, gait, movementSpeed > 0.08 ? THREE.MathUtils.clamp(movementSpeed / RUN_SPEED_MPS, 0, 1) : 0);
+604:    controls.update();
+619:  function update(dt: number) {
+Request
+sed -n 600,720p src/main.ts; sed -n 840,926p src/main.ts
+Response
+    pick: (id: string, fly?: boolean, from?: any) => pick(id, fly, from),
+    overview: () => {
+      ui.hideCard();
+      syncCard(null);
+      if (!rig) { fallback?.home(); return; }
+      const view = computeOverviewView(bounds);
+      rig.flyTo(view.pos, view.target, { duration: OVERVIEW_VIEW.flyDurationS });
+    },
+    lang: () => { labels?.remeasure(); fallback?.relabel(); },
+    labels: whenReady(() => toggleLabels()),
+    osmOnly: whenReady((onlyOsm: boolean) => { world.infill.forEach((mesh: any) => { mesh.visible = !onlyOsm; }); }),
+    home: () => { ui.hideCard(); syncCard(null); if (rig) rig.goHome(); else fallback?.home(); },
+    zoom: (factor: number) => { if (rig) rig.zoomBy(factor); else fallback?.zoom(factor); },
+    cardClosed: () => syncCard(null),
+    rain: whenReady(() => mood.setRain(!mood.state.rainTarget)),
+    time: whenReady((idx: number) => mood.setTime(idx)),
+    season: whenReady((idx: number) => mood.setSeason(idx)),
+    look: whenReady(() => setLook(!look, true)),
+    capture: whenReady((preset?: CapturePreset) => runCapture(preset)),
+    captureSize: (preset: CapturePreset) => captureCtrl?.sizeFor(preset) ?? null,
+    share: (id: string | null) => sharing?.share(id),
+  });
+  performance.mark('hue:search-ready');
+  fallback = createFallback({ ui, index, tryRenderer: createRenderer, onPick: (id: string) => pick(id, true) });
+  ui.loaderProgress(LOADER_PROGRESS.indexReady);
+
+  // no WebGL: the recovery screen, and hue.json is never fetched unless "Retry 3D" gets a renderer
+  if (!renderer) renderer = await fallback.recover();
+  data = await (geometryPromise || fetchHueData());
+  performance.mark('hue:geometry-loaded');
+  ui.loaderProgress(LOADER_PROGRESS.geometryLoaded);
+  await nextMacrotask();
+
+  // ---------- renderer & world ----------
+  renderer.setPixelRatio(fitPixelRatio());
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  const scene = new THREE.Scene();
+
+  const world = buildCity(data);
+  performance.mark('hue:city-built');
+  ui.loaderProgress(LOADER_PROGRESS.cityBuilt);
+  await nextMacrotask();
+
+  const dynamic = new THREE.Group();
+  // every landmark, populate and the moving things, in the sequence the geometry checks build too (src/landmarks/build.js)
+  const { bridge, citadel, extraGlows, floating, replicas, boats, lanterns, traffic, street } = buildLandmarks(data, world, dynamic);
+  const { hemi, sun, shadows, ibl } = setupLighting(scene, renderer);
+  const heroes = createHeroLoader(dynamic, (_id, root) => {
+    releaseAfterUpload(root);
+    if (shadows?.invalidate) shadows.invalidate();
+    else if (sun?.shadow) sun.shadow.needsUpdate = true;
+  });
+  scene.add(world.group, dynamic);
+  const lanternGlows: any[] = []; // glow points that landmarks flagged for the per-frame update
+  dynamic.traverse((obj) => { if (obj.userData.glow) lanternGlows.push(obj); });
+  performance.mark('hue:landmarks-built');
+  ui.loaderProgress(LOADER_PROGRESS.landmarksBuilt);
+  await nextMacrotask();
+
+  const sky = buildSky();
+  const water = buildWater(data);
+  const rain = buildRain();
+  scene.add(sky.mesh, water.mesh, water.ponds, rain.mesh);
+  performance.mark('hue:env-built');
+
+  mood = createMood({ scene, renderer, sun, hemi, sky, water, rain, ibl });
+  mood.onChange((state: any) => ui.setMood({ rain: state.rainTarget, time: state.timeTarget, season: state.season }));
+  ui.setMood({ rain: mood.state.rainTarget, time: mood.state.timeTarget, season: mood.state.season });
+
+  // ---------- camera & post ----------
+  const bounds = data.meta.bounds.map((val: number) => val / DECIMETRES_PER_METRE);
+  const cameraBounds = {
+    minX: bounds[0] + CAMERA_BOUNDS_INSET_M,
+    minZ: bounds[1] + CAMERA_BOUNDS_INSET_M,
+    maxX: bounds[2] - CAMERA_BOUNDS_INSET_M,
+    maxZ: bounds[3] - CAMERA_BOUNDS_INSET_M,
+  };
+  rig = createCamera(canvas, cameraBounds);
+  const { camera, controls } = rig;
+  camera.layers.enable(1); // layer 1: things kept out of the water reflection
+  co
+
+Output truncated
+
+Request
+sed -n 330,420p src/camera/explore.ts; sed -n 440,530p src/camera/explore.ts; sed -n 600,663p src/camera/explore.ts
+Response
+    ctx.moveTo(0, 6);
+    ctx.lineTo(4, 14);
+    ctx.lineTo(0, 12);
+    ctx.lineTo(-4, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function updateCamera(dt: number) {
+    const position = actorPosition();
+    const distance = driving ? 10.5 : 7.2;
+    const cameraHeight = driving ? 4.0 : 3.0;
+    desiredCamera.set(
+      position.x - Math.sin(yaw) * distance,
+      position.y + cameraHeight,
+      position.z + Math.cos(yaw) * distance,
+    );
+    const cameraPath = moveWithCollision(
+      position.x, position.z, desiredCamera.x - position.x, desiredCamera.z - position.z, yaw, { radius: 0.14 }, false,
+    );
+    const intendedDistance = Math.hypot(desiredCamera.x - position.x, desiredCamera.z - position.z);
+    const allowedDistance = Math.hypot(cameraPath.x - position.x, cameraPath.z - position.z);
+    const distanceRatio = intendedDistance > 0 ? Math.min(1, allowedDistance / intendedDistance) : 1;
+    desiredCamera.set(cameraPath.x, position.y + cameraHeight * distanceRatio, cameraPath.z);
+    if (cameraPath.blocked) camera.position.copy(desiredCamera);
+    else {
+      const response = 1 - Math.exp(-Math.max(0, dt) * 7.5);
+      camera.position.lerp(desiredCamera, response);
+    }
+    aim.set(position.x, position.y + (driving ? 1.2 : 1.38), position.z);
+    aim.y += Math.sin(pitch) * distance;
+    camera.lookAt(aim);
+  }
+
+  function refreshVehicleControls() {
+    carButton.setAttribute('aria-pressed', String(selectedVehicle === 'car'));
+    scooterButton.setAttribute('aria-pressed', String(selectedVehicle === 'scooter'));
+    carButton.classList.toggle('selected', selectedVehicle === 'car');
+    scooterButton.classList.toggle('selected', selectedVehicle === 'scooter');
+    driveButton.setAttribute('aria-pressed', String(driving));
+    driveButton.classList.toggle('on', driving);
+    const driveLabel = driving ? exitVehicleLabel : enterVehicleLabel;
+    driveButton.textContent = driveLabel;
+    driveButton.title = driveLabel;
+    driveButton.setAttribute('aria-label', driveLabel);
+    const walking = keys.has('KeyW') || keys.has('KeyA') || keys.has('KeyS') || keys.has('KeyD');
+    const running = walking && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
+    const english = document.documentElement.lang === 'en';
+    stateEl.textContent = vehicleHint || (driving
+      ? (selectedVehicle === 'car' ? (english ? 'DRIVING · CAR' : 'ĐANG LÁI Ô TÔ') : (english ? 'RIDING · SCOOTER' : 'ĐANG LÁI XE MÁY'))
+      : running ? (english ? 'RUNNING' : 'ĐANG CHẠY')
+        : walking ? (english ? 'WALKING' : 'ĐANG ĐI BỘ')
+          : (english ? 'ON FOOT' : 'ĐI BỘ'));
+  }
+
+  function attachTravelerToVehicle(kind: HueVehicleKind) {
+    const vehicle = vehicleFor(kind);
+    scene.remove(traveler.root);
+    vehicle.root.add(traveler.root);
+    setTravelerVehiclePose(traveler, kind);
+    traveler.root.visible = true;
+  }
+
+  function leaveVehicle(offset = 2) {
+    const vehicle = vehicleFor(selectedVehicle);
+    const position = vehicle.root.position;
+    const side = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
+    const x = THREE.MathUtils.clamp(position.x + side.x * offset, bounds.minX, bounds.maxX);
+    const z = THREE.MathUtils.clamp(position.z + side.z * offset, bounds.minZ, bounds.maxZ);
+    scene.add(traveler.root);
+    resetTravelerPose(traveler);
+    floorY = groundY(x, z);
+    traveler.root.position.set(x, floorY, z);
+    traveler.root.visible = true;
+    vehicle.root.visible = true;
+    driving = false;
+    vehicleSpeed = 0;
+    verticalVelocity = 0;
+  }
+
+  function enterVehicle() {
+    const vehicle = vehicleFor(selectedVehicle);
+    const position = traveler.root.position;
+    const distance = Math.hypot(vehicle.root.position.x - position.x, vehicle.root.position.z - position.z);
+    if (vehicle.root.visible && distance > 9) {
+      vehicleHint = document.documentElement.lang === 'en' ? 'MOVE CLOSER TO YOUR VEHICLE' : 'HÃY ĐẾN GẦN XE HƠN';
+      refreshVehicleControls();
+      return false;
+    }
+    vehicleHint = null;
+    syncHud(true);
+  }
+
+  function chooseVehicle(
+
+Output truncated
+
+Checking whether a parameter is passed through correctly.
+
+Tracing whether the explore-mode call passes the traffic option.
+
+Planning a VR mode for the explorer.
+
+Request
+find / \( -name 'three.module*.js' -o -name 'three.min.js' -o -name 'three.cjs' -o -name 'three.core*.js' \) -not -path '/proc/*' 2>/dev/null | head; ls ~/.npm/_cacache 2>/dev/null | head -3; npm config get registry; timeout 8 npm view three version 2>&1 | tail -3
+Response
+https://registry.npmjs.org/
+npm error network If you are behind a proxy, please make sure that the
+npm error network 'proxy' config is set properly.  See: 'npm help config'
+npm error A complete log of this run can be found in: /home/claude/.npm/_logs/2026-11-27T08_27_46_036Z-debug-0.log
+
+Checking the setup before writing the three.js code.
+
+Choosing a syntax-only check method for the code.
+
+Planning a rewrite of the avatar and vehicle models.
+
+Planning traffic and pedestrian model detail upgrades.
+
+Planning sun-shaft shader tests and data size checks.
+
+Weighing a smaller compressed hue.json against the existing gzip path.
+
+Request
+Description
+
+Viết lại src/camera/avatar.ts: thân hình, áo dài, khớp gối/khuỷu, tóc, nón lá, hoạt ảnh đi bộ/chạy/lái xe; gộp geometry để giảm draw call.
+
+Request
+Description
+
+Viết lại src/camera/vehicles.ts với thân xe dạng loft mượt, bánh xe/vành chi tiết, đèn, kính, nội thất.
+
+Request
+Description
+
+traffic.ts và street-life.ts: mô hình xe/người chi tiết hơn (người lái, mũ bảo hiểm, nón lá, cửa kính, đèn) mà vẫn instanced, ít tam giác.
+
+Request
+Description
+
+post.ts: thêm sun shafts + film grain, kiểm tra biên dịch shader bằng Chromium WebGL.
+
+Request
+Description
+
+Module xr.ts: nút VR, dolly, di chuyển bằng cần analog, xoay nhanh, va chạm qua explorer; tích hợp vòng lặp main.ts.
+
+Request
+Description
+
+Đo dữ liệu hiện có, tối ưu những điểm chắc chắn có lợi (traffic update, truyền traffic cho explorer, nén dữ liệu...).
+
+Request
+Description
+
+Không có three.js/mạng nên kiểm tra bằng tsc cú pháp, Chromium WebGL cho GLSL, test node cho phần toán; đóng gói zip + ghi chú.
+
+Đang đọc xong mã nguồn (dự án ~62k dòng, đã có sẵn chế độ khám phá, hậu kỳ SSAO/DOF/bloom). Lưu ý: môi trường này không có mạng nên không cài được three.js → tôi không build/chạy được app; tôi sẽ viết code cẩn thận và kiểm tra bằng tsc (cú pháp), Chromium WebGL (biên dịch shader) và test toán bằng node. Bắt đầu viết lại nhân vật, xe, giao thông, hậu kỳ và chế độ VR.
+
+Request
+sed -n 60,200p src/geo/buf.ts && sed -n 440,480p src/geo/buf.ts && grep -n "ped\|walker\|person\|pedestrian" src/landmarks/life/street-life.ts | head -60
+Response
+  col: Uint8Array;
+  knd: Uint8Array;
+  bas: Float32Array;
+  roofs?: any[];
+  _joinQ?: any[] | null;
+  mark?: number;
+  wallRange?: [number, number];
+  paved?: any;
+  noCover?: any;
+  [key: string]: any;
+
+  constructor(tris = 4096) {
+    this.cap = tris * 3;
+    this.n = 0;
+    this.kind = KIND.PLAIN;
+    this.base = 0;
+    this.pos = new Float32Array(this.cap * 3);
+    this.nrm = new Int8Array(this.cap * 3);
+    this.col = new Uint8Array(this.cap * 3);
+    this.knd = new Uint8Array(this.cap);
+    this.bas = new Float32Array(this.cap);
+  }
+
+  grow() {
+    this.cap *= 2;
+    const nextPos = new Float32Array(this.cap * 3); nextPos.set(this.pos); this.pos = nextPos;
+    const nextNrm = new Int8Array(this.cap * 3); nextNrm.set(this.nrm); this.nrm = nextNrm;
+    const nextCol = new Uint8Array(this.cap * 3); nextCol.set(this.col); this.col = nextCol;
+    const nextKnd = new Uint8Array(this.cap); nextKnd.set(this.knd); this.knd = nextKnd;
+    const nextBas = new Float32Array(this.cap); nextBas.set(this.bas); this.bas = nextBas;
+  }
+
+  // Drop the working arrays once geometry() has copied them out and nothing will draw into this buffer again
+  // (the shared structures buffer is ~170 MB at full capacity). A later write starts again from a small buffer.
+  release() {
+    this.cap = 3;
+    this.n = 0;
+    this.pos = new Float32Array(9);
+    this.nrm = new Int8Array(9);
+    this.col = new Uint8Array(9);
+    this.knd = new Uint8Array(3);
+    this.bas = new Float32Array(3);
+  }
+
+  // Smooth-shaded triangle with explicit per-vertex normals and colours (used for foliage).
+  smoothTri(verts: number[][], norms: number[][], cols: number[][]) {
+    if (this.n + 3 > this.cap) this.grow();
+    let offset = this.n * 3;
+    for (let k = 0; k < 3; k++) {
+      const len = Math.hypot(norms[k][0], norms[k][1], norms[k][2]) || 1;
+      this.pos[offset] = verts[k][0];
+      this.pos[offset + 1] = verts[k][1];
+      this.pos[offset + 2] = verts[k][2];
+      this.nrm[offset] = (norms[k][0] / len) * 127;
+      this.nrm[offset + 1] = (norms[k][1] / len) * 127;
+      this.nrm[offset + 2] = (norms[k][2] / len) * 127;
+      for (let ch = 0; ch < 3; ch++) {
+        this.col[offset + ch] = Math.max(0, Math.min(255, Math.round(Math.sqrt(cols[k][ch]) * 255)));
+      }
+      this.knd[this.n + k] = this.kind;
+      this.bas[this.n + k] = this.base;
+      offset += 3;
+    }
+    this.n += 3;
+  }
+
+  // p0, p1, p2: [x,y,z]. hint: rough outward direction; winding is fixed to match it.
+  tri(p0: number[], p1: number[], p2: number[], col: number[], hint?: number[]) {
+    if (this.n + 3 > this.cap) this.grow();
+    const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2];
+    const vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];
+    let nx = uy * vz - uz * vy;
+    let ny = uz * vx - ux * vz;
+    let nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz);
+    if (len < 1e-9) return;
+    nx /= len; ny /= len; nz /= len;
+    if (hint && nx * hint[0] + ny * hint[1] + nz * hint[2] < 0) {
+      const tmp = p1; p1 = p2; p2 = tmp;
+      nx = -nx; ny = -ny; nz = -nz;
+    }
+    const offset = this.n * 3;
+    const posArr = this.pos, nrmArr = this.nrm, colArr = this.col;
+    const red = Math.max(0, Math.min(255, Math.round(Math.sqrt(col[0]) * 255)));
+    const grn = Math.max(0, Math.min(255, Math.round(Math.sqrt(col[1]) * 255)));
+    const blu = Math.max(0, Math.min(255, Math.round(Math.sqrt(col[2]) * 255)));
+    const nxi = nx * 127, nyi = ny * 127, nzi = nz * 127;
+    posArr[offset] = p0[0]; posArr[offset + 1] = p0[1]; posArr[offset + 2] = p0[2];
+    posArr[offset + 3] = p1[0]; posArr[offset + 4] = p1[1]; posArr[offset + 5] = p1[2];
+    posArr[offset + 6] = p2[0]; posArr[offset + 7] = p2[1]; posArr[offset + 8] = p2[2];
+    nrmArr[offset] = nrmArr[offset + 3] = nrmArr[offset + 6] = nxi;
+    nrmArr[offset + 1] = nrmArr[offset + 4] = nrmArr[offset + 7] = nyi;
+    nrmArr[offset + 2] = nrmArr[offset + 5] = nrmArr[offset + 8] = nzi;
+    colArr[offset] = colArr[offset + 3] = colArr[offset + 6] = red;
+    colArr[offset + 1] = colArr[offset + 4] = colArr[offs
+
+Output truncated
+
+Planning the pedestrian models and their meshes.
+
+Choosing avatar mesh structure and draw call budget.
+
+Planning the avatar's skeleton and limb pivots.
+
+Planning the scooter and car poses around the new skeleton.
+
+Fitting the driver's seated pose to car and scooter seats.
+
+Designing the áo dài's lathe bodice and panels.
+
+Modelling the arms, head, hair and conical hat.
+
+Modelling the shoes, crossbody bag and brim shadows.
+
+Writing the avatar's meshes and materials.
+
+Tuning the shin and trouser flare dimensions.
+
+Positioning the arms, neck and head on the avatar.
+
+Adjusting the áo dài panels' sway to leg swing.
+
+Modelling the eyes, nose, lips and half-helmet.
+
+Modelling the crossbody strap and the straw hat's texture.
+
+Smoothing the avatar's walk and knee bends.
+
+Setting the pose of the seated driver.
+
+Checking the seated driver's leg angles against the pedals.
+
+Positioning the rider's hips and handlebars on the scooter.
+
+Working out the rider's arm reach to the handlebars.
+
+Writing the two-bone limb solver for the arms and legs.
+
+Designing the car's lofted body and cabin shape.
+
+Shaping the cabin's loft and tumblehome profile.
+
+Planning the wheels, lights and interior trim.
+
+Assembling merge bins for the car's meshes.
+
+Request
+sed -n 150,300p src/landmarks/life/street-life.ts && grep -rn "avatar\|vehicles.ts" scripts src --include=*.ts --include=*.mjs -l | head; ls node_modules 2>/dev/null | head -2; cat tsconfig.json
+Response
+  }
+  if (getPlace('dongba')) spots.push({ paths: roadsNear(...getPlace('dongba')!, 170), share: 0.14, aodai: 0.15 });
+  if (getPlace('photay')) spots.push({ paths: roadsNear(...getPlace('photay')!, 200), share: 0.15, aodai: 0.08 });
+  if (getPlace('kydai') && getPlace('ngomon')) {
+    const [ax, az] = getPlace('kydai')!, [bx, bz] = getPlace('ngomon')!;
+    const dist = Math.hypot(bx - ax, bz - az) || 1;
+    const ux = (bx - ax) / dist, uz = (bz - az) / dist;
+    const cx = (ax + bx) / 2, cz = (az + bz) / 2;
+    const paths = roadsNear(cx, cz, dist * 0.6, 3);
+    for (const off of [-28, 0, 28]) paths.push(...promenade(cx - uz * off, cz + ux * off, ux, uz, dist * 0.34, 4));
+    paths.push(...promenade(cx, cz, -uz, ux, 45, 4));
+    spots.push({ paths, share: 0.12, aodai: 0.35 });
+  }
+  if (getPlace('phuvanlau')) {
+    const [ax, az] = getPlace('phuvanlau')!;
+    const paths = roadsNear(ax, az, 130, 3);
+    const nghenh = getPlace('nghenhluong');
+    if (nghenh) {
+      const [bx, bz] = nghenh, dist = Math.hypot(bx - ax, bz - az) || 1;
+      paths.push(...promenade((ax + bx) / 2, (az + bz) / 2, (bx - ax) / dist, (bz - az) / dist, dist / 2 + 90, 3));
+    }
+    spots.push({ paths, share: 0.05, aodai: 0.3 });
+  }
+  if (getPlace('gahue')) spots.push({ paths: roadsNear(...getPlace('gahue')!, 110), share: 0.03, aodai: 0.1 });
+  if (getPlace('quochoc')) spots.push({ paths: roadsNear(...getPlace('quochoc')!, 110), share: 0.03, aodai: 0.6 });
+
+  const centers: [number, number, number][] = [[0, 0, 1500]];
+  const kyDai = getPlace('kydai');
+  if (kyDai) centers.push([kyDai[0], kyDai[1] - 300, 1000]);
+  const pavements: any[] = [];
+  for (const road of roads) {
+    if (road.c > 2) continue;
+    for (const run of clipRuns(road.pts, (x, z) => centers.some(([cx, cz, rad]) => (x - cx) ** 2 + (z - cz) ** 2 < rad * rad), 8, 30)) {
+      pavements.push(roadPath(run, road.c, road.w));
+    }
+  }
+  spots.push({ paths: pavements, share: 0.24, aodai: 0.12 });
+  return spots.filter((spot) => spot.paths.length && spot.paths.some((path: any) => path.len > 1));
+}
+
+function buildPedestrianGeometries() {
+  const body = new Buf(20);
+  body.cyl(0, 0, 0, 0.8, 0.1, 0.16, 4, [0.72, 0.72, 0.72], { cap: false, rot: Math.PI / 4 });
+  body.cyl(0, 0, 0.8, 1.45, 0.17, 0.1, 4, [1, 1, 1], { cap: false, rot: Math.PI / 4 });
+  const skin = hex('#c99a74'), straw = hex('#e4d6a8'), hair = hex('#1e1917');
+  const hatHead = new Buf(16);
+  hatHead.cyl(0, 0, 1.43, 1.64, 0.1, 0.095, 4, skin, { cap: false, rot: Math.PI / 4 });
+  hatHead.cyl(0, 0, 1.6, 1.84, 0.34, 0, 6, straw, { cap: false });
+  const bareHead = new Buf(16);
+  bareHead.cyl(0, 0, 1.43, 1.62, 0.1, 0.1, 4, skin, { cap: false, rot: Math.PI / 4 });
+  bareHead.cyl(0, 0, 1.62, 1.71, 0.105, 0, 4, hair, { cap: false, rot: Math.PI / 4 });
+  return { body, hatHead, bareHead };
+}
+
+function buildPedestrians(data: any, group: THREE.Group) {
+  const rnd = rng(PED_SEED);
+  const roads = readRoads(data).filter((road: any) => !road.bridge && road.pts.length >= 2);
+  const liveSpots = collectPedestrianSpots(data, roads, placeById(data), landTest(data, { ponds: true }), truongTienFrame(data));
+  if (!liveSpots.length) return null;
+
+  const totalPeople = quality.low ? 300 : 900;
+  const shareSum = liveSpots.reduce((sum, spot) => sum + spot.share, 0);
+  const people: any[] = [];
+
+  for (const spot of liveSpots) {
+    const targetCount = Math.round((totalPeople * spot.share) / shareSum);
+    const validPaths = spot.paths.filter((path: any) => path.len > 1);
+    const cumLen: number[] = [];
+    let totalLen = 0;
+    for (const path of validPaths) { totalLen += path.len; cumLen.push(totalLen); }
+    const pickPath = () => {
+      const roll = rnd() * totalLen;
+      for (let i = 0; i < cumLen.length; i++) if (roll <= cumLen[i]) return validPaths[i];
+      return validPaths[validPaths.length - 1];
+    };
+    const sampleLateral = (path: any) => (path.pav ? (rnd() < 0.5 ? -1 : 1) * (path.pav + (rnd() - 0.5) * 2 * path.half) : (rnd() * 2 - 1) * path.half);
+    const pickOutfit = () => { const aodai = rnd() < spot.aodai; return { aodai, ha
+
+Output truncated
+
+Reviewing how the pedestrian models are built.
+
+Checking the pedestrian mesh details and vertex colour handling.
+
+Request
+mkdir -p /home/claude/hue_src/../scratch_tests && cd /home/claude/scratch_tests && cat > loft.test.mjs <<'EOF'
+import { loftArrays, solveLimb, sectionRing } from '/home/claude/hue_src/src/camera/loft.ts';
+let fail = 0;
+const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } };
+// outward normals: every body triangle's normal must point away from the axis through its centroid; caps along -z/+z
+const secs = [
+  { z: -2, y0: 0.3, y1: 0.7, hw: 0.5 }, { z: -1, y0: 0.25, y1: 0.9, hw: 0.9, tum: 0.2 },
+  { z: 1, y0: 0.25, y1: 0.9, hw: 0.9, tum: 0.2 }, { z: 2, y0: 0.3, y1: 0.7, hw: 0.5 }];
+const ring = 20;
+const { position: P, index: I } = loftArrays(secs, ring);
+let bad = 0, n = 0;
+const body = secs.length * ring;
+for (let t = 0; t < I.length; t += 3) {
+  const a = [...P.slice(I[t] * 3, I[t] * 3 + 3)], b = [...P.slice(I[t + 1] * 3, I[t + 1] * 3 + 3)], c = [...P.slice(I[t + 2] * 3, I[t + 2] * 3 + 3)];
+  const u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]);
+  const nrm = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+  const cen = a.map((v, i) => (v + b[i] + c[i]) / 3);
+  const isCap = I[t] >= body;
+  const mid = [0, 0.6, cen[2]];
+  let dot;
+  if (isCap) dot = nrm[2] * (cen[2] < 0 ? -1 : 1);
+  else dot = nrm[0] * (cen[0] - mid[0]) + nrm[1] * (cen[1] - mid[1]);
+  n++; if (dot <= 0) bad++;
+}
+ok(bad === 0, `loft winding: ${bad}/${n} triangles face inward`);
+// limb IK: reach a target and verify with forward kinematics
+for (const [f, d, bend] of [[0.6, 0.4, 1], [0.5, 0.25, -1], [0.1, 0.7, 1], [0.3, 0.55, -1]]) {
+  const up = 0.42, lo = 0.41;
+  const r = solveLimb(up, lo, f, d, bend);
+  const mz = -up * Math.sin(r.root), my = -up * Math.cos(r.root); // forward = -z, down = -y
+  const abs = r.root + r.middle;
+… (+12 more rows)
+Response
+loft + IK tests passed
+
+Writing the kit module's code.
+
+Writing the loft wrapper function.
+
+Writing the merge helper class.
+
+Styling the avatar's silk robe and skin.
+
+Shaping the avatar's hands and head.
+
+Shaping the avatar's hair and eyes.
+
+Fitting the hat brim and cone to the head.
+
+Positioning the straps and the hat's tilt.
+
+Setting up the seat constants for the avatar.
+
+Defining seat positions for the car.
+
+Sketching the car's body dimensions and wheel placement.
+
+Working out how the wheel arches meet the body.
+
+Shaping the wheel arch with stepped loft sections.
+
+Shaping the cabin and positioning the window glass.
+
+Settling on simpler, sturdier shapes for the windows and roof.
+
+Choosing transparent glass so the driver stays visible.
+
+Placing the driver's seat and reach.
+
+Sizing the scooter's body panels and seat.
+
+Shaping the scooter's leg shield and floorboard.
+
+Placing the front fender and fork arc.
+
+Positioning the rider's hands and legs on the scooter.
+
+Writing seat code for the avatar.
+
+Working out arm angles for the seated hands.
+
+Writing the avatar's seated pose code.
+
+Đã xong phần nhân vật (mô hình áo dài tím Huế + nón lá, khớp hông/gối/vai/khuỷu có IK khi ngồi xe, tóc & tà áo đung đưa) và đã test toán loft/IK bằng node. Đang viết xe ô tô + xe tay ga (thân xe dạng loft mượt, bánh/đèn/kính), rồi đến giao thông NPC, hậu kỳ, VR.
+
+Preparing the vehicle module's exports and fields.
+
+Listing the module's materials and animation settings.
+
+Specifying wheel and tire geometry.
+
+Shaping the car body's side lofts.
+
+Checking the arch cutouts and underbody fit.
+
+Shaping the half-round wheel-arch liners.
+
+Placing the cabin's pillars, lamps and trim.
+
+Placing the door seams, handles and interior seating.
+
+Working out the driver's leg and knee positions.
+
+Checking the steering wheel and hand positions.
+
+Shaping the scooter's body and front assembly.
+
+Placing the rear fender, exhaust and tail lights.
+
+Placing the lights, indicators and seat.
+
+Request
+cd /home/claude/hue_src && python3 - <<'EOF'
+import re
+p='src/camera/seats.ts'
+s=open(p).read()
+s=s.replace("hip: [-0.4, 0.7, 0.1],","hip: [-0.4, 0.7, 0.02],")
+s=s.replace("hands: [[-0.58, 0.98, -0.4], [-0.22, 0.98, -0.4]],","hands: [[-0.59, 0.97, -0.38], [-0.21, 0.97, -0.38]],")
+s=s.replace("hands: [[-0.3, 1.04, -0.43], [0.3, 1.04, -0.43]],","hands: [[-0.27, 1.05, -0.45], [0.27, 1.05, -0.45]],")
+open(p,'w').write(s)
+EOF
+grep -n "hip\|hands" src/camera/seats.ts
+Response
+7:  /** hip joint */
+8:  hip: Vec3;
+14:  hands: [Vec3, Vec3];
+21:  hip: [-0.4, 0.7, 0.02],
+24:  hands: [[-0.59, 0.97, -0.38], [-0.21, 0.97, -0.38]],
+30:  hip: [0, 0.87, 0.2],
+33:  hands: [[-0.27, 1.05, -0.45], [0.27, 1.05, -0.45]],
+
+Removing an unused spokes mesh from the wheel geometry.
+
+Checking the cylinder geometry's rotation and orientation.
+
+Checking material visibility on the arch liner.
+
+Request
+python3 - <<'EOF'
+p='src/camera/vehicles.ts'
+s=open(p).read()
+old=s[s.index("  const spokes = new MergeBin();"):s.index("  return { tyre, rim, disc:")]
+s=s.replace(old,"  const spokeGeo = new RoundedBoxGeometry(w * 0.16, R * 0.5, w * 0.2, 1, 0.01);\n")
+s=s.replace("  const black = plastic(0x15171a, 0.8);\n  const seatLeather","  const black = plastic(0x15171a, 0.8);\n  const linerMat = new THREE.MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.9, side: THREE.DoubleSide });\n  const seatLeather")
+s=s.replace("bin.add(black, archLiner,","bin.add(linerMat, archLiner,")
+s=s.replace("  const lens = put(front,","  put(front,").replace("  void lens;\n","")
+open(p,'w').write(s)
+EOF
+grep -n "linerMat\|spokeGeo\|void lens" src/camera/vehicles.ts | head
+Response
+66:  const spokeGeo = new RoundedBoxGeometry(w * 0.16, R * 0.5, w * 0.2, 1, 0.01);
+67:  return { tyre, rim, disc: new THREE.CylinderGeometry(R * 0.5, R * 0.5, w * 0.16, 24).rotateZ(Math.PI / 2), spokeGeo };
+83:      bin.add(mats.alloy, geos.spokeGeo, [side * width * 0.38, Math.cos(a) * radius * 0.36, Math.sin(a) * radius * 0.36], [a, 0, 0]);
+103:  const linerMat = new THREE.MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.9, side: THREE.DoubleSide });
+141:  for (const side of [-1, 1]) for (const z of [-wheelZ, wheelZ]) bin.add(linerMat, archLiner, [side * wheelX, R, z]);
+[This command modified 1 file you've previously read: src/camera/vehicles.ts. Call Read before editing.]
+
+Working out how the spokes are rotated.
+
+Checking traffic vehicle geometry in traffic.ts.
+
+Working out how the vehicle shapes are built.
+
+Planning separate rider meshes for bike instances.
+
+Adding pillion passenger instances.
+
+Reviewing how traffic blockers are wired to explorer.
+
+Fixing the blocker orientation for traffic vehicles.
+
+Designing the bus and car meshes.
+
+Request
+grep -n "export const KIND" -A 30 src/geo/buf.ts | head -50; grep -n "enc\b\|export function enc\|export const enc" -A6 src/geo/materials.ts | head -20; sed -n 1,80p src/landmarks/life/paths.ts | head -100; grep -n "export function place" -A 25 src/landmarks/life/paths.ts | head -50
+Response
+29:export const KIND = {
+30-  PLAIN: 0, FACADE: 1, TILE: 2, FLAT: 3, MASONRY: 4, GROUND: 5,
+31-  ROAD: 6, TIMBER: 7, CIVIC: 8, GLAZED: 9, COLONIAL: 10, MODERN: 11, LINE: 12,
+32-};
+33-// Added to a face's kind: the face is floodlit after dark (riverside facade lighting, issue #21). Kinds stay below it.
+34:export const KIND_FLOOD = 64;
+35-
+36-const lerpPoint3 = (p0: number[], p1: number[], t: number) => [
+37-  p0[0] + (p1[0] - p0[0]) * t,
+38-  p0[1] + (p1[1] - p0[1]) * t,
+39-  p0[2] + (p1[2] - p0[2]) * t,
+40-];
+41-
+42-function buildClipPlanes(clip: any, halfW: number, halfD: number): [number, number, number][] {
+43-  const planes: [number, number, number][] = [];
+44-  if (!clip) return planes;
+45-  if (clip.u0 > -halfW) planes.push([-1, 0, -clip.u0]);
+46-  if (clip.u1 < halfW) planes.push([1, 0, clip.u1]);
+47-  if (clip.v0 > -halfD) planes.push([0, -1, -clip.v0]);
+48-  if (clip.v1 < halfD) planes.push([0, 1, clip.v1]);
+49-  return planes;
+50-}
+51-
+52-export class Buf {
+53-  static roofLog: any[] | null = null; // an array while scripts/check-roofs.mjs builds the scene: every hip roof drawn
+54-  cap: number;
+55-  n: number;
+56-  kind: number;
+57-  base: number;
+58-  pos: Float32Array;
+59-  nrm: Int8Array;
+60-  col: Uint8Array;
+61-  knd: Uint8Array;
+62-  bas: Float32Array;
+63-  roofs?: any[];
+64-  _joinQ?: any[] | null;
+301:export const enc = (c, target = new THREE.Color()) => target.setRGB(Math.sqrt(c[0]), Math.sqrt(c[1]), Math.sqrt(c[2]), THREE.LinearSRGBColorSpace);
+302-
+303-// Shadow-pass material for the tree cards: the same cut-out, and the same wind, so shadows sway with the crowns.
+304-// (depthPacking only matters if the shadow type is ever VSM: other types render into a native depth texture.)
+305-export function foliageDepthMaterial(opts) {
+306-  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...opts });
+307-  m.defines = { ...(m.defines || {}), HUE_FOLIAGE: '' };
+import { unflat, pathLength } from '../../geo/buf.ts';
+import { rise } from '../../geo/terrain.ts';
+import { LAND_Y, ROAD_MAX, roadWidth } from '../../config.ts';
+import { TT_LENGTH } from '../truongtien.ts';
+import { placeOwnsWay } from '../places/index.ts';
+import { createPrng } from '../helpers.ts';
+
+// Shared deterministic PRNG and polyline-path helpers for animated traffic, pedestrians, and trains.
+export const rng = createPrng;
+
+// ---------- shared helpers for things that move along polylines ----------
+
+export const BRIDGE_TOP = LAND_Y + 0.42; // road bridge slab top (geo/city.js)
+export const RAIL_BRIDGE_TOP = LAND_Y + 0.5; // rail bridge deck (geo/city.js)
+export const ON_GROUND = 0.06; // things on the ground stand on the road overlay, not under it
+
+const MIN_SEG_LEN = 1e-6;
+const MIN_JOIN_COS = 0.25;
+const DUPLICATE_PT_EPS = 0.05;
+const TT_DECK_TOP = 6.4;
+const TT_TRUSS_EDGE_INSET = 2.35;
+const TT_RAMP_LEN = 34;
+const TT_DEFAULT_REACH = 33;
+const TT_RAMP_FOOT_LIFT = 0.08;
+const TT_DECK_CLEARANCE = 0.04;
+
+// Same as `along` in geo/city.js, so lamp posts land exactly where the night glows are.
+export function along(pts, dist) {
+  let acc = 0;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const ptA = pts[i];
+    const ptB = pts[i + 1];
+    const segLen = Math.hypot(ptB[0] - ptA[0], ptB[1] - ptA[1]);
+    if (acc + segLen >= dist && segLen > 0) {
+      const frac = (dist - acc) / segLen;
+      return {
+        p: [ptA[0] + (ptB[0] - ptA[0]) * frac, ptA[1] + (ptB[1] - ptA[1]) * frac],
+        a: Math.atan2(ptB[1] - ptA[1], ptB[0] - ptA[0]),
+      };
+    }
+    acc += segLen;
+  }
+  const prevPt = pts[pts.length - 2];
+  const lastPt = pts[pts.length - 1];
+  return { p: lastPt, a: Math.atan2(lastPt[1] - prevPt[1], lastPt[0] - prevPt[0]) };
+}
+
+// Same as `widthAt` in geo/city.js, for tapering carriageways (r.ws).
+export function widthAt(pts, widths, probe) {
+  let bestDist = Infinity;
+  let bestWidth = widths[0];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const ptA = pts[i];
+    const ptB = pts[i + 1];
+    const dx = ptB[0] - ptA[0];
+    const dz = ptB[1] - ptA[1];
+    const lenSq = dx * dx + dz * dz;
+    const par
+
+Output truncated
+
+Considering floodlight styling for vehicle headlights.
+
+Checking how floodlit faces would brighten headlamps.
+
+Request
+grep -n "vKind\|aKind\|flood\|FLOOD" src/geo/shaders/city-surface.ts | head -30; grep -n "KIND_FLOOD" -r src | head
+Response
+22:varying float vKind;
+106:  // the leaf cards (aKind 2, see PART in foliage.js) carry the atlas, a grey pattern whose mean is about 0.45 (linear):
+108:  if ( vKind > 1.5 ) diffuseColor.rgb *= 2.2;
+123:  // Seasonal Huế flora (deciduous crowns only; trunks vKind < 0.5 stay bark)
+124:  if ( vKind > 0.5 && ( uSpring > 0.004 || uAutumn > 0.004 || uWinter > 0.004 ) ) {
+163:if ( ( vKind > 0.5 && vKind < 1.5 ) || ( vKind > 7.5 && vKind < 8.5 ) || ( vKind > 9.5 && vKind < 11.5 ) ) {
+166:  bool colonial = vKind > 9.5 && vKind < 10.5;
+167:  bool modern = vKind > 10.5;
+168:  bool civic = vKind > 7.5 && vKind < 8.5;
+304:} else if ( ( vKind > 1.5 && vKind < 2.5 ) || ( vKind > 8.5 && vKind < 9.5 ) ) {
+324:  hueGlaze = vKind > 8.5 ? 1.0 : 0.12;
+331:  float mossK = vKind > 8.5 ? 0.14 : 0.44;
+334:  diffuseColor.rgb *= 1.0 - ( vKind > 8.5 ? 0.08 : 0.14 ) * smoothstep( 0.58, 0.94, hueNoise( vWPos.xz * 2.4 ) );
+336:  hueRough = vKind > 8.5 ? mix( 0.2, 0.46, smoothstep( 0.44, 0.8, moss ) ) : mix( 0.66, 0.9, age );
+337:  hueMetal = vKind > 8.5 ? 0.08 : 0.0;
+338:} else if ( vKind > 3.5 && vKind < 4.5 ) {
+362:} else if ( vKind > 4.5 && vKind < 5.5 ) {
+377:} else if ( vKind > 5.5 && vKind < 6.5 ) {
+397:} else if ( vKind > 6.5 && vKind < 7.5 ) {
+415:} else if ( vKind > 2.5 && vKind < 3.5 ) {
+420:} else if ( vKind > 11.5 ) {
+477:if ( vKind > 4.5 && vKind < 5.5 ) hueHard = 0.0;
+485:// Trees: the instance colour is the crown's. Trunks and limbs (aKind 0, see PART in foliage.js) keep their baked bark.
+494:  if ( aKind > 0.5 ) vColor.rgb *= instanceColor.rgb;
+src/geo/materials.ts:119:          // KIND_FLOOD (64) rides on the kind: a floodlit facade (riverside lights after dark)
+src/geo/buf.ts:34:export const KIND_FLOOD = 64;
+src/geo/city-buildings.ts:2:import { Buf, KIND, KIND_FLOOD, hex, shade, unflat, obb, signedArea, ringCentre, rand, pick } from './buf.ts';
+src/geo/city-buildings.ts:260:    buf.mark = rec[4] & FLAG_FLOODLIT ? KIND_FLOOD : 0;
+src/geo/city-buildings.ts:262:    if (buf.mark) for (let vert = startVert; vert < buf.n; vert++) buf.knd[vert] |= KIND_FLOOD;
+
+Checking which shader branch handles traffic materials.
+
+Confirming instance color handling matches standard three.js behavior.
+
+Request
+sed -n 100,150p src/geo/materials.ts
+Response
+      .replace('#include <common>', '#include <common>\nattribute float aKind;\nattribute float aBase;\n#ifdef HUE_STYLED\nattribute float aStyle;\n#endif\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\nvarying float vKind;\nvarying float vBase;\nvarying float vFlood;\nvarying float vTreeSeed;\nuniform float uTime;\nuniform float uWind;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WIND)
+      .replace('#include <color_vertex>', foliage ? FOLIAGE_COLOR : '#include <color_vertex>')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        {
+          vec4 wp = vec4( transformed, 1.0 );
+          vec3 wn = objectNormal;
+          vTreeSeed = 0.5;
+          #ifdef USE_INSTANCING
+            wp = instanceMatrix * wp;
+            mat3 im = mat3( instanceMatrix );
+            wn /= vec3( dot( im[ 0 ], im[ 0 ] ), dot( im[ 1 ], im[ 1 ] ), dot( im[ 2 ], im[ 2 ] ) );
+            wn = im * wn;
+            vTreeSeed = fract( sin( dot( instanceMatrix[ 3 ].xz, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+          #endif
+          vWPos = ( modelMatrix * wp ).xyz;
+          vWNrm = normalize( mat3( modelMatrix ) * wn );
+          // KIND_FLOOD (64) rides on the kind: a floodlit facade (riverside lights after dark)
+          vFlood = step( 63.5, aKind );
+          float hueK = aKind - 64.0 * vFlood;
+          #ifdef HUE_STYLED
+            vKind = hueK + ( hueK > 0.5 && hueK < 1.5 ? aStyle : 0.0 ); // per-house facade family on instanced walls
+          #else
+            vKind = hueK;
+          #endif
+          vBase = aBase;
+        }
+        `,
+      ).src;
+    shader.fragmentShader = patch(shader.fragmentShader)
+      .replace('#include <common>', '#include <common>\n' + COMMON)
+      .replace('#include <color_fragment>', SURFACE)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = hueRough;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = hueMetal;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef HUE_FOLIAGE\nnormal = normalize( normal + mat3( viewMatrix ) * ( hueNp - hueN ) );\n#endif')
+      // drawn look: leaves mark themselves in the alpha channel, so post.js can outline a crown as one shape
+      // and ribbons laid on the ground (streets, greens, yards) mark themselves as ground, as the land does (GROUND_A)
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n#ifdef HUE_FOLIAGE\nif ( uLook > 0.5 ) gl_FragColor.a = 0.0;\n#endif\n#ifdef HUE_OVERLAY\nif ( uLook > 0.5 ) gl_FragColor.a = ' + GROUND_A + ';\n#endif')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        #ifndef HUE_FOLIAGE
+        {
+          // sun on glass and on glazed tile: small, sharp highlights that move as the camera does
+          vec3 hueV = normalize( cameraPosition - vWPos );
+          #ifndef USE_ENVMAP
+          float gl = pow( max( dot( reflect( -hueV, hueN ), uSunDir ), 0.0 ), 70.0 ) * hueGlass * 1.4;
+          float sh = pow( max( dot( reflect( -hueV, hueRib ), uSunDir ), 0.0 ), 16.0 ) * hueGlaze * 0.55;
+          totalEmissiveRadiance += vec3( 1.0, 0.94, 0.82 ) * ( gl + sh ) * uSunI * 0.4 * ( 1.0 - uWet );
+
+Setting a temporary flood-lamp style for head and tail light faces.
+
+Writing helper functions for the traffic geometry.
+
+Writing wheel geometry helpers for the bike.
+
+Modeling the rider's body and legs.
+
+Splitting the rider into three meshes.
+
+Restructuring the pedestrian head and leg meshes into four variants.
+
+Updating the traffic update loop with far-LOD stepping.
+
+Defining car body panels and cabin pillars.
+
+Request
+python3 - <<'EOF'
+p='src/landmarks/life/traffic.ts'
+s=open(p).read()
+
+# 1. imports and constants
+s=s.replace("import { Buf, hex } from '../../geo/buf.ts';","import { Buf, KIND_FLOOD, hex } from '../../geo/buf.ts';")
+s=s.replace("const MESH_INDEX: Record<string, number> = { bike: 0, car: 1, bus: 1, cyclo: 2 };",
+"""const MESH_INDEX: Record<string, number> = { bike: 0, car: 1, cyclo: 2, bus: 3 };
+const MESH_COUNT = 4;
+// vehicles farther than this from the camera are only simulated every 4th frame (with the time they missed): at that
+// range they are a few pixels wide, and their share of the per-frame cost drops by three quarters
+const FAR_LOD_M = 900;
+const FAR_LOD_STRIDE_MASK = 3;
+const PILLION_SHARE = 0.26;
+const PILLION_OFFSET_M = -0.46;
+const SHIRT_COLORS = ['#c9c4b8', '#2f4f7a', '#b3352b', '#e8e4da', '#3f7a5a', '#d6a12e', '#5a5560', '#a8c2d4', '#7a3f5a', '#2a2a2e'].map(hex);
+const HELMET_COLORS = ['#e8e4da', '#2a2a2e', '#b3352b', '#2f4f7a', '#d6a12e', '#3f7a5a', '#c9c4b8'].map(hex);""")
+
+# 2. geometries
+start=s.index("function buildVehicleGeometries() {")
+end=s.index("// Motorbikes, cars, buses and cyclos on the main streets")
+new_geo='''// Local frame of every model: x forward, y up, z to the side, origin on the ground under the middle.
+const TYRE = [0.035, 0.035, 0.04];
+const HUB = [0.5, 0.5, 0.5];
+const GLASS = [0.08, 0.1, 0.12];
+const DARK = [0.05, 0.05, 0.055];
+const WHITE = [1, 1, 1];
+const LAMP = [1, 0.93, 0.74];
+const TAIL = [0.85, 0.06, 0.05];
+
+// A tyre with a hub: an 8-sided prism whose axis runs along z.
+function wheel(buf: Buf, cx: number, cy: number, cz: number, radius: number, wid
+… (last line cut; +146 more rows)
+Response
+18:const MESH_INDEX: Record<string, number> = { bike: 0, car: 1, cyclo: 2, bus: 3 };
+175:function buildVehicleGeometries() {
+235:        spawn('bus', path, 0, path.len, 6 + rnd() * 2.5, 3.3 + rnd() * 0.8, 3.2, [2.7, 2.0, 1.4]);
+267:  const geos = buildVehicleGeometries();
+269:  const counts = [0, 0, 0];
+271:    vehicle.meshIdx = MESH_INDEX[vehicle.kind];
+272:    vehicle.idx = counts[vehicle.meshIdx]++;
+275:    const count = counts[meshIdx];
