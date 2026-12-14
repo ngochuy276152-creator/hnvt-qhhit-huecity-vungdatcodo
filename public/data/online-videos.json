@@ -1,0 +1,42 @@
+[
+  {
+    "id": "qhh-130-nam",
+    "title": "Kỷ niệm 130 năm Quốc Học Huế - Trường Xưa Trong Tôi",
+    "url": "https://www.youtube.com/watch?v=kiniem130namqhh",
+    "thumbnail": "https://images.unsplash.com/photo-1599707367072-cd6ada2bc375?auto=format&fit=crop&w=600&q=80",
+    "source": "youtube",
+    "song": "💌 QUỐC HỌC - HUẾ TRONG TÔI: THÔNG ĐIỆP YÊU THƯƠNG GỬI VỀ MÁI TRƯỜNG 130 NĂM TUỔI 💌",
+    "credits": "Hướng về mốc son 130 năm thành lập trường Quốc Học - Huế",
+    "tag": "Kính mời quý thầy cô giáo, các thế hệ cựu học sinh, các bạn học sinh cùng đón xem và lắng nghe những lời chúc, những tình cảm thiêng liêng gửi về mái trường cổ kính bên dòng Hương giang!"
+  },
+  {
+    "id": "hue-mong-mo",
+    "title": "Huế - Vẻ Đẹp Cố Đô Thơ Mộng & Sông Hương Êm Đềm",
+    "url": "https://www.youtube.com/watch?v=K_KDGXR9WG0",
+    "thumbnail": "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=600&q=80",
+    "source": "youtube",
+    "song": "🎵 Nàng Thơ Xứ Huế - Chiếc Playlist Bình Yên Bên Dòng Hương Giang",
+    "credits": "Tuyển tập ca khúc trữ tình Huế",
+    "tag": "Những giai điệu sâu lắng đưa người xem lạc bước vào không gian cổ kính, thơ mộng của xứ Kinh kỳ."
+  },
+  {
+    "id": "mua-pho-hue",
+    "title": "Mưa Trên Phố Huế - Giai Điệu Trầm Mặc Cố Đô",
+    "url": "https://www.youtube.com/watch?v=48XgscozT-A",
+    "thumbnail": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80",
+    "source": "youtube",
+    "song": "🌧️ Mưa Trên Phố Huế",
+    "credits": "Sáng tác: Minh Kỳ - Tôn Nữ Thụy Khương",
+    "tag": "Tiếng mưa rơi trên mái ngói rêu phong và những nhịp cầu Trường Tiền soi bóng sông Hương."
+  },
+  {
+    "id": "cloudinary-sample",
+    "title": "Kỳ Quan Cố Đô Huế (Cloudinary High-Definition Stream)",
+    "url": "https://res.cloudinary.com/demo/video/upload/sp_auto/v1312461204/sample.mp4",
+    "thumbnail": "https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=600&q=80",
+    "source": "cloudinary",
+    "song": "Cảnh Sắc Di Sản Văn Hóa Huế",
+    "credits": "Video chất lượng cao lưu trữ trên Cloudinary CDN",
+    "tag": "Phát video trực tiếp từ Cloudinary CDN chất lượng cao mà không bị giới hạn dung lượng 30MB."
+  }
+]

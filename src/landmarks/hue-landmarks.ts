@@ -1310,10 +1310,10 @@ function buildLeLoiFireflyTree(data: any, S: Buf, group: THREE.Group) {
     const [bx, bz, by] = branches[i];
     const start = frame.toWorld(0, 0);
     const end = frame.toWorld(bx * 0.72, bz * 0.72);
-    S.beam([start[0], y0 + 4.2, start[1]], [end[0], y0 + by, end[1]], 0.18, 0.18, i % 2 ? barkLight : bark);
-    S.beam([end[0], y0 + by, end[1]], frame.toWorld(bx, bz), 0.14, 0.14, bark);
-
     const [lx, lz] = frame.toWorld(bx, bz);
+    S.beam([start[0], y0 + 4.2, start[1]], [end[0], y0 + by, end[1]], 0.18, 0.18, i % 2 ? barkLight : bark);
+    S.beam([end[0], y0 + by, end[1]], [lx, y0 + by, lz], 0.14, 0.14, bark);
+
     S.cyl(lx, lz, y0 + by - 0.55, y0 + by + 0.15, 1.05, 1.05, 10, i % 2 ? leafDark : leaf);
     S.cyl(lx + (i % 2 ? 0.7 : -0.7), lz, y0 + by - 0.35, y0 + by + 0.25, 0.7, 0.7, 8, leaf);
 
@@ -1361,7 +1361,6 @@ export function buildHueLandmarks(data: any, S: Buf, group: THREE.Group) {
   buildHueHospitalGateway(data, S, warmBuf, coolBuf);
   buildAnCuuInfillBlocks(data, S, warmBuf);
   buildAnCuuCityTrees(data);
-  buildHueAirfield(data, S, warmBuf, goldBuf, coolBuf);
   buildBuiThiXuanPark(data, S, warmBuf);
   buildLeLoiFireflyTree(data, S, group);
   buildKimLongGardenVillas(data, S, warmBuf, goldBuf);

@@ -855,7 +855,7 @@ function buildStatueAndFlags(S, group, threeLib, center, y, ang) {
   const surfaceAt = (profile, u, height, lift = 0.012) => {
     const rx = Math.max(0.01, radiusAt(profile, height, 1));
     const rz = radiusAt(profile, height, 2);
-    const across = Math.min(0.98, u / rx);
+    const across = Math.max(-0.98, Math.min(0.98, u / rx));
     return at(u, rz * Math.sqrt(1 - across * across) + lift, height);
   };
   const relief = (points, width, height, col) => {
@@ -964,39 +964,46 @@ function buildStatueAndFlags(S, group, threeLib, center, y, ang) {
     S.beam(at(u, 0.355, 1.39), at(u + 0.015, 0.355, 1.48), 0.022, 0.02, bronzeLight);
   }
 
-  // Face, ears and close-cropped hair, with restrained sculpted features.
+  // Face, ears and close-cropped hair with refined portrait features and characteristic expression
   const faceProfile = [
-    [2.19, 0.055, 0.065], [2.24, 0.105, 0.095], [2.34, 0.135, 0.12],
-    [2.47, 0.145, 0.125], [2.58, 0.13, 0.115], [2.67, 0.09, 0.08], [2.72, 0.025, 0.03],
+    [2.16, 0.05, 0.06], [2.22, 0.095, 0.088], [2.32, 0.13, 0.115],
+    [2.45, 0.142, 0.122], [2.56, 0.128, 0.112], [2.65, 0.085, 0.076], [2.71, 0.02, 0.026],
   ];
-  lathe([[2.10, 0.065, 0.065], [2.20, 0.075, 0.07], [2.30, 0.07, 0.065]], BRONZE, 18);
-  lathe(faceProfile, bronzeLight, 28);
+  lathe([[2.08, 0.06, 0.06], [2.18, 0.07, 0.066], [2.28, 0.068, 0.06]], BRONZE, 18);
+  lathe(faceProfile, bronzeLight, 32);
   const hairProfile = [
-    [2.53, 0.115, 0.087, 0, -0.018], [2.60, 0.14, 0.105, 0, -0.02],
-    [2.68, 0.105, 0.085, 0, -0.015], [2.73, 0.025, 0.03, 0, -0.01],
+    [2.52, 0.112, 0.084, 0, -0.016], [2.59, 0.138, 0.102, 0, -0.018],
+    [2.67, 0.102, 0.082, 0, -0.014], [2.72, 0.02, 0.026, 0, -0.008],
   ];
-  lathe(hairProfile, bronzeDark, 24);
+  lathe(hairProfile, bronzeDark, 28);
   for (const side of [-1, 1]) {
-    ellipsoid(side * 0.135, 0, 2.40, 0.038, 0.07, 0.035, bronzeLight, 12);
+    ellipsoid(side * 0.132, 0, 2.39, 0.036, 0.068, 0.034, bronzeLight, 12);
+    // Ears & temples relief
     relief([
-      surfaceAt(faceProfile, side * 0.04, 2.49, 0.018),
-      surfaceAt(faceProfile, side * 0.09, 2.50, 0.014),
-    ], 0.018, 0.014, bronzeDark);
+      surfaceAt(faceProfile, side * 0.038, 2.48, 0.016),
+      surfaceAt(faceProfile, side * 0.088, 2.49, 0.012),
+    ], 0.016, 0.012, bronzeDark);
     relief([
-      surfaceAt(faceProfile, side * 0.035, 2.46, 0.022),
-      surfaceAt(faceProfile, side * 0.065, 2.46, 0.02),
-    ], 0.02, 0.012, bronzeDark);
+      surfaceAt(faceProfile, side * 0.032, 2.45, 0.02),
+      surfaceAt(faceProfile, side * 0.062, 2.45, 0.018),
+    ], 0.018, 0.01, bronzeDark);
   }
+  // Brow ridge, nose bridge and gentle thoughtful expression
   relief([
-    surfaceAt(faceProfile, 0, 2.46, 0.02),
-    surfaceAt(faceProfile, 0, 2.37, 0.055),
-    surfaceAt(faceProfile, 0.018, 2.34, 0.035),
-  ], 0.038, 0.034, bronzeLight);
+    surfaceAt(faceProfile, 0, 2.45, 0.022),
+    surfaceAt(faceProfile, 0, 2.36, 0.052),
+    surfaceAt(faceProfile, 0.016, 2.33, 0.032),
+  ], 0.036, 0.032, bronzeLight);
   relief([
-    surfaceAt(faceProfile, -0.035, 2.29, 0.018),
-    surfaceAt(faceProfile, 0, 2.285, 0.02),
-    surfaceAt(faceProfile, 0.035, 2.29, 0.018),
-  ], 0.018, 0.012, bronzeDark);
+    surfaceAt(faceProfile, -0.032, 2.28, 0.016),
+    surfaceAt(faceProfile, 0, 2.275, 0.018),
+    surfaceAt(faceProfile, 0.032, 2.28, 0.016),
+  ], 0.016, 0.01, bronzeDark);
+  // Eyes and cheekbone subtle modeling
+  for (const side of [-1, 1]) {
+    ellipsoid(side * 0.045, 0.11, 2.38, 0.022, 0.012, 0.015, bronzeDark, 10);
+    ellipsoid(side * 0.06, 0.105, 2.26, 0.032, 0.018, 0.022, bronzeLight, 10);
+  }
 
   // Twin ceremonial flagpoles symmetrically behind statue (Vietnamese flag & Party flag)
   const poleH = 6.9;

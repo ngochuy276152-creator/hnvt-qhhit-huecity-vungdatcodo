@@ -1,16 +1,28 @@
 import { hex } from './geo/buf.ts';
 
-// bank height above the river surface (river is y = 0): the city floor less the river's level, both as ICESat-2's
-// laser measured them (3.5 m and 0.9 m above sea level; scripts/build-data.mjs prints the pair and checks this)
+/**
+ * Shared world constants, device capability profile, sRGB-authored palettes,
+ * and atmosphere mood presets for Huế City Explorer.
+ */
+
+// ---------------------------------------------------------------------------
+// World Elevation & Road Width Constants (metres)
+// ---------------------------------------------------------------------------
+
+/** City bank elevation above river level (`y = 0`), derived from ICESat-2 laser measurements. */
 export const LAND_Y = 2.6;
-export const POND_Y = LAND_Y - 1.3; // lakes, ponds and the moat stand just below ground level
-// carriageway width in metres by road class, 0 (widest) … ROAD_MAX (narrowest); road data is clamped to that range on load
+/** Lakes, ponds, and the Citadel moat sit slightly below surrounding ground level. */
+export const POND_Y = LAND_Y - 1.3;
+/** Carriageway widths (metres) indexed by OSM road class: 0 (widest) .. ROAD_MAX (narrowest). */
 export const ROAD_W = [15, 12, 9.5, 6.5, 4, 2.2];
 export const ROAD_MAX = ROAD_W.length - 1;
-// a data.roads entry's carriageway width in metres: its own (4th element, dm) where it has one, e.g. each carriageway of
-// a divided road (issue #15), otherwise its class width
+/** Compute carriageway width in metres, preferring explicit per-road width (`r[3]` in dm). */
 export const roadWidth = (r) => (r[3] > 0 ? r[3] / 10 : ROAD_W[Math.max(0, Math.min(ROAD_MAX, r[0] | 0))]);
-export const WALL_H = 6.6; // Citadel wall height, from the OSM tag on the wall relation
+export const WALL_H = 6.6; // Citadel rampart height in metres.
+
+// ---------------------------------------------------------------------------
+// Device & Rendering Quality Profile
+// ---------------------------------------------------------------------------
 
 const detectSoftwareGl = () => {
   if (typeof document === 'undefined') return false;
@@ -30,7 +42,7 @@ const detectSoftwareGl = () => {
 export const isCoarse = () => matchMedia('(pointer: coarse)').matches;
 export const quality = (() => {
   const side = Math.min(innerWidth, innerHeight);
-  const small = side > 0 && side < 560; // a zero-sized (hidden) window says nothing about the device
+  const small = side > 0 && side < 560; // Ignore zero-sized hidden tabs.
   const low = isCoarse() || small || detectSoftwareGl();
   return {
     low,
@@ -42,7 +54,9 @@ export const quality = (() => {
   };
 })();
 
-// Colours are authored in sRGB and converted to linear once.
+// ---------------------------------------------------------------------------
+// Material Palettes (authored in sRGB, converted to linear once via `hex()`)
+// ---------------------------------------------------------------------------
 export const PAL = {
   land: '#d5cab0',
   bank: '#968d7a',

@@ -364,10 +364,10 @@ class OcclusionPass extends Pass {
     const cam = this.camera;
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     if (!this.skipAO) {
-      for (const mat of [this.aoMat, this.blurMat]) {
-        mat.uniforms.tDepth.value = readBuffer.depthTexture;
-        mat.uniforms.uNearFar.value.set(cam.near, cam.far);
-      }
+      this.aoMat.uniforms.tDepth.value = readBuffer.depthTexture;
+      this.aoMat.uniforms.uNearFar.value.set(cam.near, cam.far);
+      this.blurMat.uniforms.tDepth.value = readBuffer.depthTexture;
+      this.blurMat.uniforms.uNearFar.value.set(cam.near, cam.far);
       this.aoMat.uniforms.uTan.value.set(tanHalfFov * cam.aspect, tanHalfFov);
       this.aoMat.uniforms.uProjScale.value = this.aoRT.height / (2 * tanHalfFov);
       this.aoMat.uniforms.uStrength.value = this.strength;

@@ -54,7 +54,12 @@
         <button id="card-close" class="icon small" type="button"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
         <div id="card-scroll">
           <figure id="card-media" hidden>
-            <button id="card-shot" type="button" disabled><img id="card-img" alt="" decoding="async" /></button>
+            <div class="card-media-stage">
+              <button id="card-shot" type="button" disabled><img id="card-img" alt="" decoding="async" /></button>
+              <button id="card-shot-prev" class="card-shot-nav prev" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5" /></svg></button>
+              <button id="card-shot-next" class="card-shot-nav next" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5L15 12l-5.5 5.5" /></svg></button>
+              <span id="card-shot-count" class="card-shot-count" hidden></span>
+            </div>
             <figcaption><span id="card-caption"></span> <span id="card-credit"></span></figcaption>
           </figure>
           <p id="card-kind"></p>
@@ -75,65 +80,155 @@
     <nav id="places" aria-label="Địa danh"></nav>
 
     <div id="top-right">
-      <div id="tools" class="glass">
-        <button id="btn-explore" class="u-btn" type="button" aria-pressed="false" title="Chế độ khám phá">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><polygon points="15.4 8.6 13.4 13.4 8.6 15.4 10.6 10.6" /></svg>
-          <span class="u-txt" data-t="exploreShort"></span>
-        </button>
-        <button id="btn-vr" class="u-btn" type="button" aria-pressed="false" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2.5" /><path d="M9.5 17l1.5-2.5a1.2 1.2 0 0 1 2 0L14.5 17" /><circle cx="8" cy="12" r="1.5" /><circle cx="16" cy="12" r="1.5" /></svg>
-          <span class="u-txt" data-t="vrShort"></span>
-        </button>
-        <button id="btn-labels" class="u-btn on" type="button" aria-pressed="true">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s5.8-5.1 5.8-9.8a5.8 5.8 0 1 0-11.6 0C6.2 14.9 12 20 12 20z" /><circle cx="12" cy="10.2" r="2" /></svg>
-          <span class="u-txt" data-t="labelsShort"></span>
-        </button>
-        <button id="btn-look" class="u-btn" type="button" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5l5 5-9.5 9.5H5v-5z" /><path d="M12 7l5 5" /></svg>
-          <span class="u-txt" data-t="lookShort"></span>
-        </button>
-        <span class="u-div" aria-hidden="true"></span>
-        <div id="capture-wrap">
-          <button id="btn-capture" class="u-btn icon-only" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="capture-menu">
-            <svg viewBox="0 0 24 24"><path d="M4 8.5a2 2 0 0 1 2-2h2.2l1.4-2h4.8l1.4 2H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><circle cx="12" cy="13" r="3.2" /></svg>
+      <div class="top-circle-row">
+        <div id="settings-wrap" class="top-pop-wrap">
+          <button id="btn-settings" class="circle-btn glass" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-menu" title="Cài đặt">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .69.4 1.31 1.02 1.58.18.08.38.12.58.12H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
           </button>
-          <div id="capture-menu" class="glass" role="menu" hidden>
-            <button type="button" role="menuitem" data-preset="screen"><span data-t="captureScreen"></span><small></small></button>
-            <button type="button" role="menuitem" data-preset="2x"><span data-t="capture2x"></span><small></small></button>
-            <button type="button" role="menuitem" data-preset="4k"><span data-t="capture4k"></span><small></small></button>
+          <div id="settings-menu" class="popover-panel glass" role="dialog" aria-labelledby="settings-menu-title" hidden>
+            <div class="pop-head">
+              <p id="settings-menu-title" class="pop-title" data-t="settingsTitle"></p>
+              <button id="settings-close" class="icon small pop-x" type="button"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
+            </div>
+
+            <div class="pop-section">
+              <button id="btn-settings-home" class="pop-btn-main" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5z" /></svg>
+                <span data-t="returnHome"></span>
+              </button>
+            </div>
+
+            <div class="pop-section">
+              <p class="pop-sec-label" data-t="musicSection"></p>
+              <div class="vol-row">
+                <button id="btn-music-mute" class="mute-btn" type="button" aria-pressed="false" title="Tắt tiếng / Mở tiếng">
+                  <svg class="ic-vol-on" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.8 5.8a9 9 0 0 1 0 12.4" /></svg>
+                  <svg class="ic-vol-off" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M22 9l-6 6M16 9l6 6" /></svg>
+                </button>
+                <input id="music-volume" class="range-input" type="range" min="0" max="100" step="1" value="45" />
+                <span id="music-volume-val" class="val-pill">45%</span>
+              </div>
+              <label class="field-label" for="music-track" data-t="musicTrack"></label>
+              <select id="music-track" class="pop-select"></select>
+              <p id="music-source-note" class="pop-note"></p>
+            </div>
+
+            <div class="pop-section">
+              <p class="pop-sec-label" data-t="gfxTitle"></p>
+              <div class="gfx-presets" role="radiogroup">
+                <button type="button" role="radio" data-gfx-preset="smooth" aria-checked="false" data-t="gfxPresetSmooth"></button>
+                <button type="button" role="radio" data-gfx-preset="balanced" aria-checked="true" data-t="gfxPresetBalanced"></button>
+                <button type="button" role="radio" data-gfx-preset="ultra" aria-checked="false" data-t="gfxPresetUltra"></button>
+              </div>
+              <div class="gfx-opts">
+                <label class="gfx-opt"><span data-t="lookShort"></span><input id="chk-ink-look" type="checkbox" /></label>
+                <label class="gfx-opt"><span data-t="gfxReflect"></span><input type="checkbox" data-gfx-opt="reflect" /></label>
+                <label class="gfx-opt"><span data-t="gfxAO"></span><input type="checkbox" data-gfx-opt="ao" /></label>
+                <label class="gfx-opt"><span data-t="gfxBloom"></span><input type="checkbox" data-gfx-opt="bloom" /></label>
+                <label class="gfx-opt"><span data-t="gfxShafts"></span><input type="checkbox" data-gfx-opt="shafts" /></label>
+                <label class="gfx-opt"><span data-t="gfxDOF"></span><input type="checkbox" data-gfx-opt="dof" /></label>
+              </div>
+            </div>
+
+            <div class="pop-section">
+              <p class="pop-sec-label" data-t="displaySection"></p>
+              <div class="pop-row">
+                <span class="pop-row-lbl" data-t="langGroup"></span>
+                <div id="seg-lang" class="seg text" role="radiogroup">
+                  <button type="button" role="radio" data-lang="vi" lang="vi" title="Tiếng Việt" aria-label="Tiếng Việt" aria-checked="true">VI</button>
+                  <button type="button" role="radio" data-lang="en" lang="en" title="English" aria-label="English" aria-checked="false">EN</button>
+                </div>
+              </div>
+              <label class="gfx-opt"><span data-t="labels"></span><input id="chk-labels" type="checkbox" checked /></label>
+            </div>
           </div>
         </div>
-        <div id="graphics-wrap">
-          <button id="btn-graphics" class="u-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="graphics-menu">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M19 17h1" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="17.5" cy="17" r="2" /></svg>
-            <span class="u-txt" data-t="gfxShort"></span>
+
+        <div id="tools-wrap" class="top-pop-wrap">
+          <button id="btn-tools" class="circle-btn glass" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tools-menu" title="Công cụ">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M19 17h1" />
+              <circle cx="16" cy="7" r="2" />
+              <circle cx="10" cy="12" r="2" />
+              <circle cx="17.5" cy="17" r="2" />
+            </svg>
           </button>
-          <div id="graphics-menu" class="glass" role="dialog" aria-labelledby="gfx-menu-title" hidden>
-            <p id="gfx-menu-title" class="gfx-head" data-t="gfxTitle"></p>
-            <div class="gfx-presets" role="radiogroup">
-              <button type="button" role="radio" data-gfx-preset="smooth" aria-checked="false" data-t="gfxPresetSmooth"></button>
-              <button type="button" role="radio" data-gfx-preset="balanced" aria-checked="true" data-t="gfxPresetBalanced"></button>
-              <button type="button" role="radio" data-gfx-preset="ultra" aria-checked="false" data-t="gfxPresetUltra"></button>
+          <div id="tools-menu" class="popover-panel glass" role="dialog" aria-labelledby="tools-menu-title" hidden>
+            <div class="pop-head">
+              <p id="tools-menu-title" class="pop-title" data-t="toolsTitle"></p>
+              <button id="tools-close" class="icon small pop-x" type="button"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
             </div>
-            <div class="gfx-opts">
-              <label class="gfx-opt"><span data-t="gfxReflect"></span><input type="checkbox" data-gfx-opt="reflect" /></label>
-              <label class="gfx-opt"><span data-t="gfxAO"></span><input type="checkbox" data-gfx-opt="ao" /></label>
-              <label class="gfx-opt"><span data-t="gfxBloom"></span><input type="checkbox" data-gfx-opt="bloom" /></label>
-              <label class="gfx-opt"><span data-t="gfxShafts"></span><input type="checkbox" data-gfx-opt="shafts" /></label>
-              <label class="gfx-opt"><span data-t="gfxDOF"></span><input type="checkbox" data-gfx-opt="dof" /></label>
+
+            <div class="pop-section">
+              <p class="pop-sec-label" data-t="weatherLabel"></p>
+              <div id="seg-weather" class="seg-3" role="radiogroup">
+                <button type="button" role="radio" data-weather="sunny" aria-checked="true" data-t="weatherSunny"></button>
+                <button type="button" role="radio" data-weather="rain" aria-checked="false" data-t="weatherRain"></button>
+                <button type="button" role="radio" data-weather="mist" aria-checked="false" data-t="weatherMist"></button>
+              </div>
+            </div>
+
+            <div class="pop-section">
+              <div class="pop-row">
+                <span class="pop-sec-label" data-t="timeClockLabel"></span>
+                <span id="time-clock-val" class="val-pill">16:30</span>
+              </div>
+              <div class="time-slider-wrap">
+                <input id="time-slider" class="range-input" type="range" min="0" max="2" step="0.01" value="1" />
+              </div>
+              <p class="pop-sec-label sub-gap" data-t="periodLabel"></p>
+              <div id="seg-time" class="time-ticks" role="radiogroup">
+                <button type="button" role="radio" data-time="0" aria-checked="false"></button>
+                <button type="button" role="radio" data-time="1" aria-checked="true"></button>
+                <button type="button" role="radio" data-time="2" aria-checked="false"></button>
+              </div>
+              <p class="pop-sec-label sub-gap" data-t="seasonLabel"></p>
+              <div id="seg-season" class="season-row" role="radiogroup">
+                <button type="button" role="radio" data-season="0" aria-checked="false"></button>
+                <button type="button" role="radio" data-season="1" aria-checked="true"></button>
+                <button type="button" role="radio" data-season="2" aria-checked="false"></button>
+                <button type="button" role="radio" data-season="3" aria-checked="false"></button>
+              </div>
+            </div>
+
+            <div class="pop-section">
+              <p class="pop-sec-label" data-t="captureSection"></p>
+              <div id="capture-row" class="capture-grid">
+                <button type="button" class="tool-chip" data-preset="screen"><span data-t="captureScreen"></span><small></small></button>
+                <button type="button" class="tool-chip" data-preset="2x"><span data-t="capture2x"></span><small></small></button>
+                <button type="button" class="tool-chip" data-preset="4k"><span data-t="capture4k"></span><small></small></button>
+              </div>
+            </div>
+
+            <div class="pop-section">
+              <div class="tool-actions-grid">
+                <button id="btn-share" class="tool-act" type="button">
+                  <svg viewBox="0 0 24 24"><circle cx="17.5" cy="6" r="2.5" /><circle cx="6.5" cy="12" r="2.5" /><circle cx="17.5" cy="18" r="2.5" /><path d="M8.7 10.8l6.6-3.6M8.7 13.2l6.6 3.6" /></svg>
+                  <span data-t="shareBtn"></span>
+                </button>
+                <button id="btn-about" class="tool-act" type="button">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5" /><circle cx="12" cy="7.8" r="0.9" class="fill" /></svg>
+                  <span data-t="infoBtn"></span>
+                </button>
+                <button id="btn-explore" class="tool-act" type="button" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><polygon points="15.4 8.6 13.4 13.4 8.6 15.4 10.6 10.6" /></svg>
+                  <span data-t="exploreShort"></span>
+                </button>
+                <button id="btn-open-video" class="tool-act" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" /><polygon points="10 9 16 12 10 15" /></svg>
+                  <span data-t="introVideo"></span>
+                </button>
+                <button id="btn-vr" class="tool-act" type="button" aria-pressed="false" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2.5" /><path d="M9.5 17l1.5-2.5a1.2 1.2 0 0 1 2 0L14.5 17" /><circle cx="8" cy="12" r="1.5" /><circle cx="16" cy="12" r="1.5" /></svg>
+                  <span data-t="vrShort"></span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
-        <button id="btn-share" class="u-btn icon-only" type="button">
-          <svg viewBox="0 0 24 24"><circle cx="17.5" cy="6" r="2.5" /><circle cx="6.5" cy="12" r="2.5" /><circle cx="17.5" cy="18" r="2.5" /><path d="M8.7 10.8l6.6-3.6M8.7 13.2l6.6 3.6" /></svg>
-        </button>
-        <div id="seg-lang" class="seg text" role="radiogroup">
-          <button type="button" role="radio" data-lang="vi" lang="vi" title="Tiếng Việt" aria-label="Tiếng Việt" aria-checked="true">VI</button>
-          <button type="button" role="radio" data-lang="en" lang="en" title="English" aria-label="English" aria-checked="false">EN</button>
-        </div>
-        <button id="btn-about" class="u-btn icon-only" type="button">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5" /><circle cx="12" cy="7.8" r="0.9" class="fill" /></svg>
-        </button>
       </div>
     </div>
 
@@ -266,30 +361,6 @@
       </div>
     </section>
 
-    <div id="actions" class="glass">
-      <div class="time-head">
-        <span class="time-title" data-t="timeOfDay"></span>
-        <button id="btn-rain" class="rain-pill" type="button" aria-pressed="false">
-          <svg viewBox="0 0 24 24"><path d="M7 14.5a4 4 0 01.6-7.95A5 5 0 0117.3 8a3.3 3.3 0 01-.3 6.5z" /><path d="M9 17.5l-1 2.5M13 17.5l-1 2.5M17 17.5l-1 2.5" /></svg>
-          <span data-t="rain"></span>
-        </button>
-      </div>
-      <div class="time-slider-wrap">
-        <input id="time-slider" type="range" min="0" max="2" step="0.01" value="1" />
-      </div>
-      <div id="seg-time" class="time-ticks" role="radiogroup">
-        <button type="button" role="radio" data-time="0" aria-checked="false"></button>
-        <button type="button" role="radio" data-time="1" aria-checked="true"></button>
-        <button type="button" role="radio" data-time="2" aria-checked="false"></button>
-      </div>
-      <div id="seg-season" class="season-row" role="radiogroup">
-        <button type="button" role="radio" data-season="0" aria-checked="false"></button>
-        <button type="button" role="radio" data-season="1" aria-checked="true"></button>
-        <button type="button" role="radio" data-season="2" aria-checked="false"></button>
-        <button type="button" role="radio" data-season="3" aria-checked="false"></button>
-      </div>
-    </div>
-
     <button id="attrib" type="button"></button>
 
     <dialog id="about" class="glass" aria-labelledby="about-title">
@@ -297,7 +368,32 @@
       <h2 id="about-title"></h2>
       <div id="about-body"></div>
       <label class="switch"><input id="osm-only" type="checkbox" /><span data-t="osmOnly"></span></label>
+      <div class="about-foot">
+        <button id="btn-reopen-intro" class="tog" type="button"><span data-t="reopenIntro"></span></button>
+      </div>
       <p class="fine" id="about-fine"></p>
+    </dialog>
+
+    <dialog id="video-modal" class="glass" aria-labelledby="video-modal-title">
+      <div class="video-head">
+        <h2 id="video-modal-title" data-t="videoModalTitle"></h2>
+        <button id="video-close" class="icon small" type="button"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
+      </div>
+      <div id="video-playlist" class="video-playlist" hidden></div>
+      <div class="video-stage">
+        <video id="intro-video-player" controls playsinline preload="metadata"></video>
+        <iframe id="intro-youtube-player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen hidden></iframe>
+        <p id="video-empty" class="video-empty" data-t="videoEmpty" hidden></p>
+      </div>
+      <div class="video-add-row">
+        <input id="video-url-input" class="video-input" type="url" placeholder="Thêm link YouTube hoặc Cloudinary/MP4 lớn hơn 30MB..." />
+        <button id="btn-add-video" class="video-btn-add" type="button">Thêm video</button>
+      </div>
+      <div id="video-desc" class="video-desc" hidden>
+        <p id="video-desc-song" class="video-desc-song"></p>
+        <p id="video-desc-credits" class="video-desc-credits"></p>
+        <p id="video-desc-tag" class="video-desc-tag"></p>
+      </div>
     </dialog>
 
     <div id="intro-overlay" hidden>
@@ -333,6 +429,16 @@
             <span>
               <strong data-t="introDiscover"></strong>
               <small data-t="introDiscoverDesc"></small>
+            </span>
+            <span class="choice-arrow" aria-hidden="true">➔</span>
+          </button>
+          <button id="btn-intro-video" class="intro-choice secondary" type="button">
+            <div class="choice-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" /><polygon points="10 9 16 12 10 15" /></svg>
+            </div>
+            <span>
+              <strong data-t="introVideo"></strong>
+              <small data-t="introVideoDesc"></small>
             </span>
             <span class="choice-arrow" aria-hidden="true">➔</span>
           </button>

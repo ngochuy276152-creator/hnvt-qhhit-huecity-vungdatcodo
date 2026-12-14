@@ -2333,15 +2333,19 @@ export function buildCentralBuildings(data: any, S: Buf, group: THREE.Group) {
     S.kind = KIND.PLAIN;
     S.base = 0;
 
-    // Low campus perimeter fence around Bệnh viện Trung ương Huế.
-    const fenceStone = hex('#b8b4a8');
-    const fenceIron = hex('#59615f');
-    const fenceRing: [number, number][] = [
+    // Cổng chính và hệ thống rào khang trang cho Bệnh viện Trung ương Huế (16 Lê Lợi)
+    const bvStone = hex('#e2ded4');
+    const bvPillar = hex('#d2cca8');
+    const bvIron = hex('#2b3432');
+    const bvSign = hex('#16303d');
+    const bvGold = hex('#f2c438');
+    const bvRoof = hex('#8c3b2e');
+    const bvGateRing: [number, number][] = [
       [-290, 620], [-76, 620], [-76, 950], [-290, 950],
     ];
-    for (let i = 0; i < fenceRing.length; i++) {
-      const a = fenceRing[i];
-      const b = fenceRing[(i + 1) % fenceRing.length];
+    for (let i = 0; i < bvGateRing.length; i++) {
+      const a = bvGateRing[i];
+      const b = bvGateRing[(i + 1) % bvGateRing.length];
       const dx = b[0] - a[0];
       const dz = b[1] - a[1];
       const span = Math.hypot(dx, dz);
@@ -2350,14 +2354,38 @@ export function buildCentralBuildings(data: any, S: Buf, group: THREE.Group) {
       const angle = Math.atan2(dz, dx);
       const baseY = groundHeightAt(mx, mz);
       S.base = baseY - LAND_Y;
-      S.box(mx, mz, baseY + 0.25, baseY + 0.55, span, 0.18, angle, fenceStone);
-      S.box(mx, mz, baseY + 0.55, baseY + 1.75, span, 0.12, angle, fenceIron);
-      for (let u = -span * 0.5; u <= span * 0.5; u += 8) {
+      S.box(mx, mz, baseY + 0.3, baseY + 0.8, span, 0.32, angle, bvStone);
+      S.box(mx, mz, baseY + 0.8, baseY + 2.3, span, 0.16, angle, bvIron);
+      for (let u = -span * 0.5; u <= span * 0.5; u += 6.5) {
+        if (i === 0 && Math.abs(mx + Math.cos(angle) * u - (-112)) < 11) continue;
         const px = mx + Math.cos(angle) * u;
         const pz = mz + Math.sin(angle) * u;
-        S.box(px, pz, baseY + 0.55, baseY + 2.0, 0.18, 0.18, angle, fenceIron);
+        S.box(px, pz, baseY + 0.8, baseY + 2.55, 0.28, 0.28, angle, bvPillar);
+        S.box(px, pz, baseY + 2.55, baseY + 2.8, 0.38, 0.38, angle, bvStone);
+        S.box(px, pz, baseY + 2.8, baseY + 2.95, 0.2, 0.2, angle, bvGold);
       }
     }
+
+    // Grand Monumental Entrance Gate facing Lê Lợi (-112, 620)
+    const gateX = -112, gateZ = 620, gateAngle = 0;
+    const gpy = groundHeightAt(gateX, gateZ);
+    for (const side of [-1, 1]) {
+      const px = gateX + side * 8.0;
+      S.box(px, gateZ, gpy, gpy + 5.8, 1.4, 1.4, gateAngle, bvPillar);
+      S.box(px, gateZ, gpy + 5.8, gpy + 6.3, 1.7, 1.6, gateAngle, bvStone);
+      S.box(px, gateZ, gpy + 6.3, gpy + 6.6, 0.9, 0.9, gateAngle, bvGold);
+    }
+    S.box(gateX, gateZ, gpy + 5.0, gpy + 5.9, 17.4, 1.0, gateAngle, bvSign);
+    S.box(gateX, gateZ, gpy + 5.3, gpy + 5.7, 14.5, 0.24, gateAngle, bvGold);
+    S.box(gateX, gateZ, gpy + 5.9, gpy + 6.8, 8.5, 0.8, gateAngle, bvStone);
+    S.box(gateX, gateZ, gpy + 6.8, gpy + 7.3, 7.5, 0.5, gateAngle, bvRoof);
+
+    S.box(gateX - 5.8, gateZ, gpy + 0.8, gpy + 3.2, 4.4, 0.16, gateAngle, bvIron);
+    S.box(gateX + 5.8, gateZ, gpy + 0.8, gpy + 3.2, 4.4, 0.16, gateAngle, bvIron);
+
+    S.box(gateX - 11.5, gateZ + 2.5, gpy, gpy + 3.0, 3.2, 3.2, gateAngle, bvStone);
+    S.box(gateX - 11.5, gateZ + 2.5, gpy + 3.0, gpy + 3.6, 3.6, 3.6, gateAngle, bvRoof);
+
     S.base = 0;
   }
 

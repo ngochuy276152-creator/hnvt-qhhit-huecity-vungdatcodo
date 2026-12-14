@@ -547,12 +547,19 @@ export function buildBoats(data: any, group: THREE.Group, structures: any = null
   const samplePt = { x: 0, z: 0, tx: 1, tz: 0 };
   let wakes: [any, ReturnType<typeof makeWake>][] = [];
   try { wakes = fleet.map((boat) => [boat, makeWake(group, wakeTime)]); } catch { wakes = []; }
+  let prevBoatLit: boolean | null = null;
 
   return {
     routes: fleet.map((boat) => [boat.lane, boat.lo, boat.hi]),
     update(dt: number, time: number) {
       const isLit = shared.uGlow.value >= GLOW_VISIBLE_THRESHOLD;
-      for (let i = 0; i < winMeshes.length; i++) { winMeshes[i].visible = isLit; lanMeshes[i].visible = isLit; }
+      if (isLit !== prevBoatLit) {
+        prevBoatLit = isLit;
+        for (let i = 0; i < winMeshes.length; i++) {
+          winMeshes[i].visible = isLit;
+          lanMeshes[i].visible = isLit;
+        }
+      }
       for (const boat of fleet) {
         const turnR = Math.min(boat.lane, Math.max(1, (boat.hi - boat.lo) / 2 - 6));
         let lat: number, hx: number, hz: number;

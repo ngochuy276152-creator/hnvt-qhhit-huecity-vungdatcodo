@@ -36,7 +36,7 @@ function buildFlatModeBar(onRetry: () => void) {
   retryBtn.append(labelSpan);
   retryBtn.addEventListener('click', onRetry);
   barEl.append(noteEl, retryBtn);
-  byId('actions').after(barEl);
+  byId('nav').after(barEl);
   return barEl;
 }
 

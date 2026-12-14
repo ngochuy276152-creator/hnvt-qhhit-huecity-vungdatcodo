@@ -29,15 +29,33 @@ for (const [name, moodDef] of Object.entries(MOODS)) {
   for (const key of COLOR_KEYS) presets[name][key] = new THREE.Color((moodDef as any)[key]);
 }
 
-// Two independent dials: time of day (0 morning → 1 afternoon → 2 evening) and rain (0..1).
+export type WeatherMode = 'sunny' | 'rain' | 'mist';
+
+// Two independent dials: time of day (0 morning → 1 afternoon → 2 evening) and weather (sunny / rain / mist).
 export function createMood({ scene, renderer, sun, hemi, sky, water, rain, ibl = null }: any) {
   // the model opens at golden hour (1) in Summer (season 1); seasons: 0 Spring/Tết, 1 Summer, 2 Autumn, 3 Winter
-  const state = { time: 1, rain: 0, timeTarget: 1, rainTarget: 0, showerEnds: 0, look: 0, season: 1, spring: 0, autumn: 0, winter: 0 }; // look: 0 realistic, 1 illustrated
+  const state = {
+    time: 1,
+    rain: 0,
+    mist: 0,
+    timeTarget: 1,
+    rainTarget: 0,
+    mistTarget: 0,
+    weather: 'sunny' as WeatherMode,
+    showerEnds: 0,
+    look: 0,
+    season: 1,
+    spring: 0,
+    autumn: 0,
+    winter: 0,
+  }; // look: 0 realistic, 1 illustrated
   const cur: Record<string, any> = {};
   for (const key of COLOR_KEYS) cur[key] = new THREE.Color();
 
   const clearColor = new THREE.Color();
   const rainColor = new THREE.Color();
+  const mistFogColor = new THREE.Color('#dfe6ec');
+  const nightMistFogColor = new THREE.Color('#4d466d');
   const dirs: Record<string, THREE.Vector3> = Object.fromEntries(
     Object.entries(SUN_DIRS).map(([key, vec]) => [key, new THREE.Vector3(...(vec as [number, number, number])).normalize()]),
   );
@@ -54,6 +72,7 @@ export function createMood({ scene, renderer, sun, hemi, sky, water, rain, ibl =
 
   function interpolateMood() {
     const rainMix = state.rain;
+    const mistMix = state.mist;
     const isLate = state.time > 1;
     const phaseMix = isLate ? state.time - 1 : state.time;
     const clearFrom = isLate ? presets.afternoon : presets.day;
@@ -71,12 +90,23 @@ export function createMood({ scene, renderer, sun, hemi, sky, water, rain, ibl =
       const rainVal = rainFrom[key] + (rainTo[key] - rainFrom[key]) * phaseMix;
       cur[key] = clearVal + (rainVal - clearVal) * rainMix;
     }
+
+    if (mistMix > 0.001) {
+      const targetFog = isLate ? clearColor.copy(mistFogColor).lerp(nightMistFogColor, phaseMix) : mistFogColor;
+      cur.fog.lerp(targetFog, mistMix * 0.72);
+      cur.skyHorizon.lerp(targetFog, mistMix * 0.65);
+      cur.fogDensity = cur.fogDensity + mistMix * 0.00046;
+      cur.sunDisk = cur.sunDisk * (1 - mistMix * 0.65);
+      cur.sunI = cur.sunI * (1 - mistMix * 0.35);
+      cur.shadow = cur.shadow * (1 - mistMix * 0.4);
+    }
+
     sunDir.copy(isLate ? dirs.afternoon : dirs.day).lerp(isLate ? dirs.night : dirs.afternoon, phaseMix).normalize();
-    return { rainMix, nightMix: isLate ? phaseMix : 0 };
+    return { rainMix, mistMix, nightMix: isLate ? phaseMix : 0 };
   }
 
   function apply() {
-    const { rainMix, nightMix } = interpolateMood();
+    const { rainMix, mistMix, nightMix } = interpolateMood();
     const inkMix = state.look;
 
     sky.uniforms.uSunDir.value.copy(sunDir);
@@ -94,7 +124,7 @@ export function createMood({ scene, renderer, sun, hemi, sky, water, rain, ibl =
     if (ibl) scene.environmentIntensity = cur.envI;
     renderer.toneMappingExposure = cur.exposure;
 
-    const celestial = computeNightFactor(state.time, rainMix);
+    const celestial = computeNightFactor(state.time, Math.max(rainMix, mistMix * 0.6));
 
     const skyUniforms = sky.uniforms;
     skyUniforms.uTop.value.copy(cur.skyTop);
@@ -103,7 +133,7 @@ export function createMood({ scene, renderer, sun, hemi, sky, water, rain, ibl =
     skyUniforms.uGlow.value.copy(cur.sunGlow);
     skyUniforms.uFog.value.copy(cur.fog);
     skyUniforms.uSunDisk.value = cur.sunDisk;
-    skyUniforms.uHaze.value = rainMix;
+    skyUniforms.uHaze.value = Math.max(rainMix, mistMix * 0.85);
     if (skyUniforms.uStarVis) skyUniforms.uStarVis.value = celestial.starVisibility;
     if (skyUniforms.uMoonVis) skyUniforms.uMoonVis.value = celestial.moonVisibility;
     if (skyUniforms.uSunVis) skyUniforms.uSunVis.value = celestial.sunVisibility;
@@ -142,6 +172,24 @@ export function createMood({ scene, renderer, sun, hemi, sky, water, rain, ibl =
   const emit = () => listeners.forEach((fn) => fn(state));
   let simTime = 0;
 
+  function setWeather(mode: WeatherMode, seconds = MOOD_CFG.defaultShowerSeconds) {
+    state.weather = mode;
+    if (mode === 'rain') {
+      state.rainTarget = 1;
+      state.mistTarget = 0;
+      state.showerEnds = simTime + seconds;
+    } else if (mode === 'mist') {
+      state.rainTarget = 0;
+      state.mistTarget = 1;
+      state.showerEnds = 0;
+    } else {
+      state.rainTarget = 0;
+      state.mistTarget = 0;
+      state.showerEnds = 0;
+    }
+    emit();
+  }
+
   return {
     state,
     cur,
@@ -149,16 +197,16 @@ export function createMood({ scene, renderer, sun, hemi, sky, water, rain, ibl =
     onChange: (fn: (state: any) => void) => listeners.add(fn),
     setTime(index: number) { state.timeTarget = Math.max(0, Math.min(2, index)); emit(); },
     setSeason(index: number) { state.season = Math.max(0, Math.min(3, Math.round(index))); emit(); },
+    setWeather,
     // A shower passes on its own unless the visitor ends it first.
     setRain(on: boolean, seconds = MOOD_CFG.defaultShowerSeconds) {
-      state.rainTarget = on ? 1 : 0;
-      state.showerEnds = on ? simTime + seconds : 0;
-      emit();
+      setWeather(on ? 'rain' : 'sunny', seconds);
     },
     update(dt: number, time: number) {
       simTime = time;
       if (state.rainTarget && state.showerEnds && time > state.showerEnds) {
         state.rainTarget = 0;
+        state.weather = 'sunny';
         state.showerEnds = 0;
         emit();
       }
@@ -167,6 +215,7 @@ export function createMood({ scene, renderer, sun, hemi, sky, water, rain, ibl =
       );
       state.time = approach(state.time, state.timeTarget, MOOD_CFG.timeLerpRate);
       state.rain = approach(state.rain, state.rainTarget, state.rainTarget ? MOOD_CFG.rainStartRate : MOOD_CFG.rainClearRate);
+      state.mist = approach(state.mist, state.mistTarget, 0.9);
       state.spring = approach(state.spring, state.season === 0 ? 1 : 0, 2.2);
       state.autumn = approach(state.autumn, state.season === 2 ? 1 : 0, 2.2);
       state.winter = approach(state.winter, state.season === 3 ? 1 : 0, 2.2);

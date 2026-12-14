@@ -97,30 +97,50 @@ function intersectTerrain(ray: THREE.Ray, flatHit: THREE.Vector3) {
   return flatHit.clone();
 }
 
+const _ndcVec2 = new THREE.Vector2();
+const _zoomOffset = new THREE.Vector3();
+const _zoomTargetPos = new THREE.Vector3();
+let _lensCamX = NaN;
+let _lensCamY = NaN;
+let _lensCamZ = NaN;
+let _lensAspect = NaN;
+
+/**
+ * Adjust FOV and near plane continuously with camera altitude so ground-level
+ * views get a wider lens and high aerial views retain full depth precision.
+ */
 function updateDynamicLens(camera: THREE.PerspectiveCamera) {
-  // wider lens near the ground, longer lens from the air
-  const altitude = Math.max(1, camera.position.y - (LAND_Y + rise(camera.position.x, camera.position.z)));
+  const { x, y, z } = camera.position;
+  if (x === _lensCamX && y === _lensCamY && z === _lensCamZ && camera.aspect === _lensAspect) return;
+  _lensCamX = x;
+  _lensCamY = y;
+  _lensCamZ = z;
+  _lensAspect = camera.aspect;
+
+  const altitude = Math.max(1, y - (LAND_Y + rise(x, z)));
   const highFactor = smoothstep(LENS_CFG.lowAltM, LENS_CFG.highAltM, altitude);
   const portraitBoost = camera.aspect < 1 ? (1 - camera.aspect) * LENS_CFG.portraitFovScale : 0;
   const targetFov = LENS_CFG.baseFovDeg + portraitBoost * (1 - highFactor) - LENS_CFG.highFovDeltaDeg * highFactor;
+  let dirtyProj = false;
   if (Math.abs(targetFov - camera.fov) > LENS_CFG.fovUpdateEpsDeg) {
     camera.fov = targetFov;
-    camera.updateProjectionMatrix();
+    dirtyProj = true;
   }
-  // keep depth precision where the camera is
   const targetNear = Math.max(LENS_CFG.nearMinM, Math.min(LENS_CFG.nearMaxM, altitude * LENS_CFG.nearAltRatio));
   if (Math.abs(targetNear - camera.near) > LENS_CFG.nearUpdateEpsM) {
     camera.near = targetNear;
-    camera.updateProjectionMatrix();
+    dirtyProj = true;
   }
+  if (dirtyProj) camera.updateProjectionMatrix();
 }
 
-// Map-style camera: drag the ground, wheel/pinch toward the cursor, middle-drag (hold scroll wheel) or right-drag to turn and tilt.
+/**
+ * Map-style orbit camera rig: drag to pan, right/middle-drag to orbit/tilt,
+ * wheel/pinch to zoom toward cursor, plus eased aerial flight transitions.
+ */
 export function createCamera(canvas: HTMLCanvasElement, bounds: { minX: number; maxX: number; minZ: number; maxZ: number }) {
   const camera = new THREE.PerspectiveCamera(CAMERA_CFG.initialFovDeg, innerWidth / innerHeight, CAMERA_CFG.initialNearM, CAMERA_CFG.farPlaneM);
   const controls = new MapControls(camera, canvas);
-  // Match Google Earth / SketchUp: hold scroll wheel (middle-drag) to orbit, Shift + middle-drag to pan,
-  // while keeping left-drag to pan and right-drag to orbit for trackpads and existing users.
   controls.mouseButtons.MIDDLE = THREE.MOUSE.ROTATE;
   canvas.addEventListener('mousedown', (event) => { if (event.button === 1) event.preventDefault(); });
   canvas.addEventListener('auxclick', (event) => { if (event.button === 1) event.preventDefault(); });
@@ -138,7 +158,7 @@ export function createCamera(canvas: HTMLCanvasElement, bounds: { minX: number; 
   controls.keyPanSpeed = CAMERA_CFG.keyPanSpeed;
   controls.autoRotateSpeed = CAMERA_CFG.autoRotateSpeed;
 
-  // arrow keys pan the map, but not while they move a caret, a slider or the search results
+  // Arrow keys pan the map only when focus is outside forms and the search box.
   const keyFilters = new Map();
   controls.listenToKeyEvents({
     addEventListener: (type: any, fn: any) => {
@@ -158,7 +178,6 @@ export function createCamera(canvas: HTMLCanvasElement, bounds: { minX: number; 
     progress: number; duration: number; arc: boolean; onDone: (() => void) | null;
   } | null = null;
   let touched = false;
-  // still on the opening view (home, untouched): a resize then re-frames home; any other view is kept as it is
   let opening = true;
   const interactListeners = new Set<() => void>();
 
@@ -176,9 +195,11 @@ export function createCamera(canvas: HTMLCanvasElement, bounds: { minX: number; 
 
   function groundAt(clientX: number, clientY: number) {
     const rect = canvas.getBoundingClientRect();
-    const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
-    const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+    _ndcVec2.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    raycaster.setFromCamera(_ndcVec2, camera);
     if (!raycaster.ray.intersectPlane(groundPlane, planeHit)) return null;
     return intersectTerrain(raycaster.ray, planeHit);
   }
@@ -186,7 +207,7 @@ export function createCamera(canvas: HTMLCanvasElement, bounds: { minX: number; 
   function flyTo(pos: THREE.Vector3, target: THREE.Vector3, { duration = FLIGHT_CFG.defaultDurationS, arc = true, onDone = null }: any = {}) {
     if (!controls.enabled) return;
     if (reducedMotion.matches) { duration = FLIGHT_CFG.reducedMotionDurationS; arc = false; }
-    opening = false; // a place, the overview or any other flight leaves the opening view
+    opening = false;
     flight = {
       p0: camera.position.clone(),
       t0: controls.target.clone(),
@@ -214,7 +235,7 @@ export function createCamera(canvas: HTMLCanvasElement, bounds: { minX: number; 
       camera.position.y += dy;
       camera.position.z += dz;
     }
-    const minY = LAND_Y + rise(camera.position.x, camera.position.z) + CAMERA_CFG.minClearanceM; // stay above the hills too
+    const minY = LAND_Y + rise(camera.position.x, camera.position.z) + CAMERA_CFG.minClearanceM;
     if (camera.position.y < minY) camera.position.y = minY;
   }
 
@@ -241,21 +262,21 @@ export function createCamera(canvas: HTMLCanvasElement, bounds: { minX: number; 
         if (touched) controls.autoRotate = false;
       }
     },
-    // the camera was placed by a shared link (src/ui/share.js): treat it as moved, so resize and drift leave it alone
     leaveOpening() { touched = true; opening = false; controls.autoRotate = false; },
     flyTo,
     cancelFly() { flight = null; },
     zoomBy(scaleFactor: number) {
       if (!controls.enabled) return;
-      const offset = camera.position.clone().sub(controls.target).multiplyScalar(scaleFactor);
-      const len = offset.length();
+      _zoomOffset.copy(camera.position).sub(controls.target).multiplyScalar(scaleFactor);
+      const len = _zoomOffset.length();
       if (len < controls.minDistance || len > controls.maxDistance) {
-        offset.setLength(Math.max(controls.minDistance, Math.min(controls.maxDistance, len)));
+        _zoomOffset.setLength(Math.max(controls.minDistance, Math.min(controls.maxDistance, len)));
       }
-      flyTo(controls.target.clone().add(offset), controls.target, { duration: FLIGHT_CFG.zoomDurationS, arc: false });
+      _zoomTargetPos.copy(controls.target).add(_zoomOffset);
+      flyTo(_zoomTargetPos, controls.target, { duration: FLIGHT_CFG.zoomDurationS, arc: false });
       markTouched();
     },
-    // Compass bearing the camera faces, radians clockwise from north.
+    /** Compass bearing the camera faces, in radians clockwise from north. */
     heading() { camera.getWorldDirection(worldDir); return Math.atan2(worldDir.x, -worldDir.z); },
     update(dt: number, enabled = true) {
       if (!enabled) return;

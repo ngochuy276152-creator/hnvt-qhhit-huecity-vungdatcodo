@@ -2,6 +2,7 @@
 
 declare const __APP_VERSION__: string;
 declare const __APP_COMMIT__: string;
+declare const __DATA_CACHE_NAME__: string;
 
 declare module 'polygon-clipping' {
   export type Pair = [number, number];
