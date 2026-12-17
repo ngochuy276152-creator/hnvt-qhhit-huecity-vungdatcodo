@@ -8,6 +8,12 @@ Each release of the Huế explorer, newest first. Version numbers follow [Semant
 
 The version shown in the app's About dialog (ⓘ) is the one below, with the commit it was built from.
 
+## 1.3.0 (2026-12-17)
+
+### Added
+- **ui**: Add music track navigation controls and update title
+- Add media assets for audio and video tracks
+
 ## 1.2.0 (2026-11-26)
 
 ### Added
