@@ -234,10 +234,14 @@ export function createExploreHud(opts: ExploreHudOptions) {
     onWheelOpenChange?.(false);
   }
 
+  let wheelPtrRaf = 0;
+  let lastWheelPtrX = 0;
+  let lastWheelPtrY = 0;
+
   function handleWheelPointerMove(clientX: number, clientY: number) {
     if (!wheelOpen) return;
-    const dx = clientX - innerWidth / 2;
-    const dy = clientY - innerHeight / 2;
+    const dx = clientX - viewW / 2;
+    const dy = clientY - viewH / 2;
     if (Math.hypot(dx, dy) < 26) return;
     let ang = Math.atan2(dy, dx) + Math.PI / 2;
     if (ang < 0) ang += Math.PI * 2;
@@ -246,7 +250,15 @@ export function createExploreHud(opts: ExploreHudOptions) {
   }
 
   window.addEventListener('pointermove', (e) => {
-    if (wheelOpen) handleWheelPointerMove(e.clientX, e.clientY);
+    if (!wheelOpen) return;
+    lastWheelPtrX = e.clientX;
+    lastWheelPtrY = e.clientY;
+    if (!wheelPtrRaf) {
+      wheelPtrRaf = requestAnimationFrame(() => {
+        wheelPtrRaf = 0;
+        handleWheelPointerMove(lastWheelPtrX, lastWheelPtrY);
+      });
+    }
   });
   wheelEl.addEventListener('pointerdown', (e) => {
     if (e.target === wheelEl) {
@@ -488,6 +500,62 @@ export function createExploreHud(opts: ExploreHudOptions) {
   let miniCacheX = 1e9;
   let miniCacheZ = 1e9;
 
+  const MAP_GRID_CELL = 256;
+  const MAP_GRID_OFF = 2048;
+  const MAP_GRID_STRIDE = 4096;
+  const mapCellKey = (ix: number, iz: number) => (ix + MAP_GRID_OFF) * MAP_GRID_STRIDE + (iz + MAP_GRID_OFF);
+  type MapEntry<T> = { item: T; stamp: number };
+
+  function buildSpatialIndex<T extends { minX: number; maxX: number; minZ: number; maxZ: number }>(list: T[]) {
+    const grid = new Map<number, MapEntry<T>[]>();
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      const entry: MapEntry<T> = { item, stamp: 0 };
+      const x0 = Math.floor(item.minX / MAP_GRID_CELL);
+      const x1 = Math.floor(item.maxX / MAP_GRID_CELL);
+      const z0 = Math.floor(item.minZ / MAP_GRID_CELL);
+      const z1 = Math.floor(item.maxZ / MAP_GRID_CELL);
+      for (let ix = x0; ix <= x1; ix++) {
+        for (let iz = z0; iz <= z1; iz++) {
+          const key = mapCellKey(ix, iz);
+          let bucket = grid.get(key);
+          if (!bucket) grid.set(key, bucket = []);
+          bucket.push(entry);
+        }
+      }
+    }
+    return grid;
+  }
+
+  const landGrid = buildSpatialIndex(miniLand);
+  const roadGrid = buildSpatialIndex(miniRoads);
+  const wallGrid = buildSpatialIndex(miniWall);
+  const placeGrid = new Map<number, any[]>();
+  for (let i = 0; i < places.length; i++) {
+    const p = places[i];
+    const key = mapCellKey(Math.floor((p.x / 10) / MAP_GRID_CELL), Math.floor((p.z / 10) / MAP_GRID_CELL));
+    let bucket = placeGrid.get(key);
+    if (!bucket) placeGrid.set(key, bucket = []);
+    bucket.push(p);
+  }
+  let mapQueryStamp = 0;
+
+  let viewW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  let viewH = typeof window !== 'undefined' ? window.innerHeight : 720;
+  let isMobileViewport = viewW <= 720;
+  let hudResizeRaf = 0;
+  if (typeof window !== 'undefined') {
+    window.addEventListener('resize', () => {
+      if (hudResizeRaf) return;
+      hudResizeRaf = requestAnimationFrame(() => {
+        hudResizeRaf = 0;
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        isMobileViewport = viewW <= 720;
+      });
+    });
+  }
+
   function renderStaticVectorMap(
     ctx: CanvasRenderingContext2D,
     w: number,
@@ -505,6 +573,10 @@ export function createExploreHud(opts: ExploreHudOptions) {
     const halfHm = (h * 0.5) / scale + 60;
     const vMinX = cx - halfWm, vMaxX = cx + halfWm;
     const vMinZ = cz - halfHm, vMaxZ = cz + halfHm;
+    const gx0 = Math.floor(vMinX / MAP_GRID_CELL);
+    const gx1 = Math.floor(vMaxX / MAP_GRID_CELL);
+    const gz0 = Math.floor(vMinZ / MAP_GRID_CELL);
+    const gz1 = Math.floor(vMaxZ / MAP_GRID_CELL);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = bgColor;
@@ -514,57 +586,85 @@ export function createExploreHud(opts: ExploreHudOptions) {
     ctx.scale(scale, scale);
     ctx.translate(-cx, -cz);
 
+    const stamp = ++mapQueryStamp;
     ctx.fillStyle = landColor;
-    for (let i = 0; i < miniLand.length; i++) {
-      const item = miniLand[i];
-      if (item.maxX < vMinX || item.minX > vMaxX || item.maxZ < vMinZ || item.minZ > vMaxZ) continue;
-      ctx.beginPath();
-      for (const ring of item.polygon) {
-        if (ring.length < 4) continue;
-        ctx.moveTo(ring[0], ring[1]);
-        for (let k = 2; k + 1 < ring.length; k += 2) ctx.lineTo(ring[k], ring[k + 1]);
-        ctx.closePath();
+    for (let ix = gx0; ix <= gx1; ix++) {
+      for (let iz = gz0; iz <= gz1; iz++) {
+        const bucket = landGrid.get(mapCellKey(ix, iz));
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const entry = bucket[i];
+          if (entry.stamp === stamp) continue;
+          entry.stamp = stamp;
+          const item = entry.item;
+          if (item.maxX < vMinX || item.minX > vMaxX || item.maxZ < vMinZ || item.minZ > vMaxZ) continue;
+          ctx.beginPath();
+          for (const ring of item.polygon) {
+            if (ring.length < 4) continue;
+            ctx.moveTo(ring[0], ring[1]);
+            for (let k = 2; k + 1 < ring.length; k += 2) ctx.lineTo(ring[k], ring[k + 1]);
+            ctx.closePath();
+          }
+          ctx.fill('evenodd');
+        }
       }
-      ctx.fill('evenodd');
     }
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    for (let i = 0; i < miniRoads.length; i++) {
-      const r = miniRoads[i];
-      if (r.maxX < vMinX || r.minX > vMaxX || r.maxZ < vMinZ || r.minZ > vMaxZ) continue;
-      const pts = r.points;
-      if (pts.length < 4) continue;
-      ctx.beginPath();
-      ctx.moveTo(pts[0], pts[1]);
-      for (let k = 2; k + 1 < pts.length; k += 2) ctx.lineTo(pts[k], pts[k + 1]);
-      if (doublePassRoads) {
-        ctx.lineWidth = Math.max(3.5, r.width + 2.2);
-        ctx.strokeStyle = '#182220';
-        ctx.stroke();
-        ctx.lineWidth = Math.max(2.2, r.width);
-        ctx.strokeStyle = r.roadClass <= 1 ? '#c4b686' : r.roadClass === 2 ? '#919986' : '#65756b';
-        ctx.stroke();
-      } else {
-        ctx.lineWidth = Math.max(1 / scale, r.width * roadScale);
-        ctx.strokeStyle = r.roadClass <= 1 ? '#cbb986' : r.roadClass === 2 ? '#8c9484' : '#53625b';
-        ctx.stroke();
+    for (let ix = gx0; ix <= gx1; ix++) {
+      for (let iz = gz0; iz <= gz1; iz++) {
+        const bucket = roadGrid.get(mapCellKey(ix, iz));
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const entry = bucket[i];
+          if (entry.stamp === stamp) continue;
+          entry.stamp = stamp;
+          const r = entry.item;
+          if (r.maxX < vMinX || r.minX > vMaxX || r.maxZ < vMinZ || r.minZ > vMaxZ) continue;
+          const pts = r.points;
+          if (pts.length < 4) continue;
+          ctx.beginPath();
+          ctx.moveTo(pts[0], pts[1]);
+          for (let k = 2; k + 1 < pts.length; k += 2) ctx.lineTo(pts[k], pts[k + 1]);
+          if (doublePassRoads) {
+            ctx.lineWidth = Math.max(3.5, r.width + 2.2);
+            ctx.strokeStyle = '#182220';
+            ctx.stroke();
+            ctx.lineWidth = Math.max(2.2, r.width);
+            ctx.strokeStyle = r.roadClass <= 1 ? '#c4b686' : r.roadClass === 2 ? '#919986' : '#65756b';
+            ctx.stroke();
+          } else {
+            ctx.lineWidth = Math.max(1 / scale, r.width * roadScale);
+            ctx.strokeStyle = r.roadClass <= 1 ? '#cbb986' : r.roadClass === 2 ? '#8c9484' : '#53625b';
+            ctx.stroke();
+          }
+        }
       }
     }
 
     ctx.lineWidth = wallWidthPx / scale;
     ctx.strokeStyle = 'rgba(218, 178, 102, 0.84)';
-    for (let i = 0; i < miniWall.length; i++) {
-      const item = miniWall[i];
-      if (item.maxX < vMinX || item.minX > vMaxX || item.maxZ < vMinZ || item.minZ > vMaxZ) continue;
-      ctx.beginPath();
-      for (const ring of item.polygon) {
-        if (ring.length < 4) continue;
-        ctx.moveTo(ring[0], ring[1]);
-        for (let k = 2; k + 1 < ring.length; k += 2) ctx.lineTo(ring[k], ring[k + 1]);
-        ctx.closePath();
+    for (let ix = gx0; ix <= gx1; ix++) {
+      for (let iz = gz0; iz <= gz1; iz++) {
+        const bucket = wallGrid.get(mapCellKey(ix, iz));
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const entry = bucket[i];
+          if (entry.stamp === stamp) continue;
+          entry.stamp = stamp;
+          const item = entry.item;
+          if (item.maxX < vMinX || item.minX > vMaxX || item.maxZ < vMinZ || item.minZ > vMaxZ) continue;
+          ctx.beginPath();
+          for (const ring of item.polygon) {
+            if (ring.length < 4) continue;
+            ctx.moveTo(ring[0], ring[1]);
+            for (let k = 2; k + 1 < ring.length; k += 2) ctx.lineTo(ring[k], ring[k + 1]);
+            ctx.closePath();
+          }
+          ctx.stroke();
+        }
       }
-      ctx.stroke();
     }
     ctx.restore();
   }
@@ -776,6 +876,10 @@ export function createExploreHud(opts: ExploreHudOptions) {
     flashStatus(4200);
   }
 
+  let lastHScale = -1;
+  let lastAScale = -1;
+  let lastSScale = -1;
+
   function step(dt: number, isSprinting: boolean) {
     gameMinutes = (gameMinutes + dt * 1.2) % (24 * 60);
 
@@ -817,14 +921,25 @@ export function createExploreHud(opts: ExploreHudOptions) {
     const now = performance.now();
     if (now - lastHudSync > 120) {
       lastHudSync = now;
-      const hPct = `${Math.round(health)}%`;
-      const aPct = `${Math.round(armor)}%`;
-      const sPct = `${Math.round(special)}%`;
-      barHealth.style.width = hPct;
-      barArmor.style.width = aPct;
-      barSpecial.style.width = sPct;
-      mobHealth.style.width = hPct;
-      mobArmor.style.width = aPct;
+      const hScale = Math.round(health) / 100;
+      const aScale = Math.round(armor) / 100;
+      const sScale = Math.round(special) / 100;
+      if (hScale !== lastHScale) {
+        lastHScale = hScale;
+        const tf = `scaleX(${hScale})`;
+        barHealth.style.transform = tf;
+        mobHealth.style.transform = tf;
+      }
+      if (aScale !== lastAScale) {
+        lastAScale = aScale;
+        const tf = `scaleX(${aScale})`;
+        barArmor.style.transform = tf;
+        mobArmor.style.transform = tf;
+      }
+      if (sScale !== lastSScale) {
+        lastSScale = sScale;
+        barSpecial.style.transform = `scaleX(${sScale})`;
+      }
 
       const hh = String(Math.floor(gameMinutes / 60)).padStart(2, '0');
       const mm = String(Math.floor(gameMinutes % 60)).padStart(2, '0');
@@ -885,7 +1000,7 @@ export function createExploreHud(opts: ExploreHudOptions) {
     lastPlayerPos.copy(optsDraw.position);
     lastPlayerYaw = optsDraw.viewYaw;
 
-    const isMobile = window.innerWidth <= 720;
+    const isMobile = isMobileViewport;
     const targetW = isMobile ? 112 : 236;
     const targetH = isMobile ? 112 : 148;
     const sizeChanged = minimap.width !== targetW || minimap.height !== targetH;
@@ -954,16 +1069,27 @@ export function createExploreHud(opts: ExploreHudOptions) {
     const mapPointX = (x: number, z: number) => centerX + ((x - optsDraw.position.x) * cosine + (z - optsDraw.position.z) * sine) * scale;
     const mapPointY = (x: number, z: number) => centerY + (-(x - optsDraw.position.x) * sine + (z - optsDraw.position.z) * cosine) * scale;
 
-    for (let i = 0; i < places.length; i++) {
-      const place = places[i];
-      const wx = place.x / 10, wz = place.z / 10;
-      const px = mapPointX(wx, wz), py = mapPointY(wx, wz);
-      if (px < 6 || py < 6 || px > width - 6 || py > height - 6) continue;
-      const isWp = waypointPlace?.id === place.id;
-      ctx.beginPath();
-      ctx.fillStyle = isWp ? '#ff6fd8' : optsDraw.found.has(place.id) ? optsDraw.accent : unsighted;
-      ctx.arc(px, py, isWp ? 4.4 : place.t <= 1 ? 2.8 : 1.9, 0, Math.PI * 2);
-      ctx.fill();
+    const pRange = radiusM * 1.45;
+    const pgx0 = Math.floor((optsDraw.position.x - pRange) / MAP_GRID_CELL);
+    const pgx1 = Math.floor((optsDraw.position.x + pRange) / MAP_GRID_CELL);
+    const pgz0 = Math.floor((optsDraw.position.z - pRange) / MAP_GRID_CELL);
+    const pgz1 = Math.floor((optsDraw.position.z + pRange) / MAP_GRID_CELL);
+    for (let ix = pgx0; ix <= pgx1; ix++) {
+      for (let iz = pgz0; iz <= pgz1; iz++) {
+        const bucket = placeGrid.get(mapCellKey(ix, iz));
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const place = bucket[i];
+          const wx = place.x / 10, wz = place.z / 10;
+          const px = mapPointX(wx, wz), py = mapPointY(wx, wz);
+          if (px < 6 || py < 6 || px > width - 6 || py > height - 6) continue;
+          const isWp = waypointPlace?.id === place.id;
+          ctx.beginPath();
+          ctx.fillStyle = isWp ? '#ff6fd8' : optsDraw.found.has(place.id) ? optsDraw.accent : unsighted;
+          ctx.arc(px, py, isWp ? 4.4 : place.t <= 1 ? 2.8 : 1.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
 
     if (!optsDraw.driving && optsDraw.parkedVehicles) {

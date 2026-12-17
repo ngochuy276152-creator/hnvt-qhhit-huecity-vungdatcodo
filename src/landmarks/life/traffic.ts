@@ -778,6 +778,7 @@ export function buildTraffic(data: any, group: THREE.Group) {
 
     meshDirty.fill(false);
     let pillionDirty = false;
+    if (baseDt > 0 && gridDirty) rebuildGrid();
 
     for (let i = 0; i < vehicles.length; i++) {
       const vehicle = vehicles[i];
@@ -937,7 +938,7 @@ export function buildTraffic(data: any, group: THREE.Group) {
 
       const wx = tmp.x + vehicle.knockOffX;
       const wz = tmp.z + vehicle.knockOffZ;
-      const wy = Math.max(tmp.y, LAND_Y + rise(wx, wz));
+      const wy = (vehicle.knockOffX === 0 && vehicle.knockOffZ === 0) ? tmp.y : Math.max(tmp.y, LAND_Y + rise(wx, wz));
       vehicle.x = wx;
       vehicle.y = wy;
       vehicle.z = wz;

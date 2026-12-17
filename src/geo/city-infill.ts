@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { Buf, KIND, hex, shade, mix, chunked, rand, pick } from './buf.ts';
-import { cityMaterial, enc } from './materials.ts';
+import { cityMaterial } from './materials.ts';
 import { LAND_Y, PAL, quality } from '../config.ts';
-import { rise } from './terrain.ts';
+import { rise, inRiseBounds } from './terrain.ts';
 import { lodAdd } from './lod.ts';
 import { SILVER, SILVER_DARK } from './city-buildings.ts';
 
@@ -12,7 +12,7 @@ const MILLIRADIANS_PER_RADIAN = 1000;
 const LOD_DETAIL_DIST_M = 1500;
 const LOD_HOUSE_DIST_M = 5200;
 const WHITE = [1, 1, 1];
-const AWNING_COLS = ['#9c3a2c', '#2f5f73', '#b98a3a', '#3f6b4c', '#8a5a3a', '#c9b48a', '#6b3f4a'].map(hex);
+const AWNING_COLS = ['#b43a2e', '#1e5f88', '#c68a2c', '#2b734e', '#9a5436', '#d1b57a', '#7c3952', '#1b727a', '#c95c3a'].map(hex);
 const RAIL_COL = hex('#4a4744');
 const CORNER_OFFSETS = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
 
@@ -292,8 +292,8 @@ export function infillPlanter(group: THREE.Group, off: any = null) {
     const cols = bucket.cols;
     for (let k = 0; k < bucket.count; k++) {
       const cIdx = k * 3;
-      colorTmp.setRGB(cols[cIdx], cols[cIdx + 1], cols[cIdx + 2]);
-      mesh.setColorAt(k, enc([colorTmp.r, colorTmp.g, colorTmp.b], colorTmp));
+      colorTmp.setRGB(Math.sqrt(cols[cIdx]), Math.sqrt(cols[cIdx + 1]), Math.sqrt(cols[cIdx + 2]), THREE.LinearSRGBColorSpace);
+      mesh.setColorAt(k, colorTmp);
     }
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -330,12 +330,17 @@ export function infillPlanter(group: THREE.Group, off: any = null) {
 
       const cosA = Math.cos(ang);
       const sinA = Math.sin(ang);
-      let minRise = rise(x, z);
-      let maxRise = minRise;
-      for (const [u, v] of CORNER_OFFSETS) {
-        const cornerRise = rise(x + (cosA * u * width - sinA * v * depth) / 2, z + (sinA * u * width + cosA * v * depth) / 2);
-        minRise = Math.min(minRise, cornerRise);
-        maxRise = Math.max(maxRise, cornerRise);
+      const halfSpan = (width + depth) * 0.5;
+      let minRise = 0;
+      let maxRise = 0;
+      if (inRiseBounds(x - halfSpan, z - halfSpan, x + halfSpan, z + halfSpan)) {
+        minRise = rise(x, z);
+        maxRise = minRise;
+        for (const [u, v] of CORNER_OFFSETS) {
+          const cornerRise = rise(x + (cosA * u * width - sinA * v * depth) / 2, z + (sinA * u * width + cosA * v * depth) / 2);
+          if (cornerRise < minRise) minRise = cornerRise;
+          if (cornerRise > maxRise) maxRise = cornerRise;
+        }
       }
       const foundation = maxRise > minRise ? maxRise - minRise + 0.3 : 0;
       const baseY = LAND_Y + minRise - (foundation ? 0.3 : 0);

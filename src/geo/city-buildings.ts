@@ -176,13 +176,15 @@ function buildWaterPiles(buf: Buf, ring: number[][], box: any, floorY: number) {
 }
 
 const SHOP_AWNINGS = [
-  hex('#b8342e'), // crimson
-  hex('#18589a'), // cobalt
-  hex('#1f6e4a'), // emerald
-  hex('#c97a22'), // saffron-amber
-  hex('#8f3954'), // burgundy-plum
-  hex('#1a6c7a'), // deep teal
-  hex('#b65232'), // terracotta
+  hex('#c2352f'), // crimson
+  hex('#185aa4'), // cobalt
+  hex('#1c734e'), // emerald
+  hex('#d28222'), // saffron-amber
+  hex('#943958'), // burgundy-plum
+  hex('#187282'), // deep teal
+  hex('#be5634'), // terracotta
+  hex('#2f4f7f'), // royal navy
+  hex('#c95e3a'), // warm coral-ochre
 ];
 
 function buildFlatRoofExtras(buf: Buf, box: any, roofY: number, area: number, wall: number[], lid: number[], idx: number, isCentral = false) {
@@ -242,18 +244,18 @@ function addCentralBuildingDetails(
     if (height >= 12.8) {
       buf.prism(ring, floorY + 7.2, floorY + 7.45, trim, trim, { top: false });
     }
-  } else if (style.isBig && height >= 14.0 && !style.pitched) {
+  } else if (style.isBig && height >= 9.0 && !style.pitched) {
     // Stone commercial ground-floor plinth + colorful fascia ribbon + upper setback terrace tier
-    const plinthH = Math.min(4.2, height * 0.25);
+    const plinthH = Math.min(4.0, Math.max(2.6, height * 0.26));
     const plinthCol = shade(style.wall, 0.72);
     const accent = pick(SHOP_AWNINGS, idx, 47);
     buf.prism(ring, baseY, floorY + plinthH, plinthCol, plinthCol, { top: false });
     buf.prism(ring, floorY + plinthH - 0.38, floorY + plinthH + 0.08, accent, accent, { top: false });
     buf.prism(ring, eaveY - 0.45, eaveY + 0.04, COLONIAL_FASCIA, COLONIAL_FASCIA, { top: false });
 
-    if (height >= 18.0 && area >= 180) {
+    if (height >= 12.5 && area >= 150) {
       const capRing = ring.map((pt) => [box.c[0] + (pt[0] - box.c[0]) * 0.72, box.c[1] + (pt[1] - box.c[1]) * 0.72]);
-      const capH = 2.6 + rand(idx, 41) * 1.4;
+      const capH = 2.4 + rand(idx, 41) * 1.4;
       buf.kind = kind === 7 ? KIND.PLAIN : KIND.MODERN;
       buf.prism(capRing, eaveY, eaveY + capH, shade(style.wall, 0.94), shade(style.roof, 0.88), { topKind: KIND.FLAT, parapet: 0.45 });
     }
@@ -306,7 +308,7 @@ export function buildBuildings(data: any, group: THREE.Group, off: any = null, r
           : kind === 3 || kind === 4 ? KIND.CIVIC
             : style.isBig ? KIND.MODERN : KIND.FACADE;
 
-    const isCentral = box.c[0] >= -1050 && box.c[0] <= 1400 && box.c[1] >= -400 && box.c[1] <= 1400;
+    const isCentral = box.c[0] >= -1800 && box.c[0] <= 2600 && box.c[1] >= -1200 && box.c[1] <= 2200;
     const floorY = LAND_Y + floorRise;
     if (style.pitched) {
       buf.prism(ring, baseY, eaveY, style.wall, shade(style.roof, 0.85), { top: rectness < 0.96, topKind: KIND.TILE });

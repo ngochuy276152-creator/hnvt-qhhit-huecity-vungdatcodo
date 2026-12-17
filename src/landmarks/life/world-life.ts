@@ -159,12 +159,24 @@ export function buildWorldLife(data: any, group: THREE.Group) {
   const _p = new THREE.Vector3();
   const _s = new THREE.Vector3();
   let frameTick = 0;
+  let farTick = 0;
+  const BIRD_FAR_SQ = 650 * 650;
 
   function update(_dt: number, time: number, camPos?: THREE.Vector3) {
     const t = time || 0;
     frameTick = (frameTick + 1) & 1;
+    farTick = (farTick + 1) & 3;
+    const hasCam = !!camPos && t > 0;
+    const camX = camPos ? camPos.x : 0;
+    const camZ = camPos ? camPos.z : 0;
+    let birdsUpdated = false;
+
     for (let i = 0; i < birds.length; i++) {
       const b = birds[i];
+      if (hasCam) {
+        const dx = b.cx - camX, dz = b.cz - camZ;
+        if (dx * dx + dz * dz > BIRD_FAR_SQ && (i & 3) !== farTick) continue;
+      }
       const u = b.phase + t * b.speed;
       const x = b.cx + Math.cos(u) * b.rx;
       const z = b.cz + Math.sin(u) * b.rz;
@@ -195,10 +207,13 @@ export function buildWorldLife(data: any, group: THREE.Group) {
       _qWingWorld.copy(_qBody).multiply(_qWing);
       _wR.compose(_p, _qWingWorld, _s);
       wingRMesh.setMatrixAt(i, _wR);
+      birdsUpdated = true;
     }
-    bodyMesh.instanceMatrix.needsUpdate = true;
-    wingLMesh.instanceMatrix.needsUpdate = true;
-    wingRMesh.instanceMatrix.needsUpdate = true;
+    if (birdsUpdated) {
+      bodyMesh.instanceMatrix.needsUpdate = true;
+      wingLMesh.instanceMatrix.needsUpdate = true;
+      wingRMesh.instanceMatrix.needsUpdate = true;
+    }
 
     const nearGround = !camPos || camPos.y - LAND_Y < 160;
     if (nearGround && (frameTick === 0 || t === 0)) {
@@ -217,14 +232,16 @@ export function buildWorldLife(data: any, group: THREE.Group) {
       posAttr.needsUpdate = true;
     }
 
-    for (let i = 0; i < skyLanterns.length; i++) {
-      const l = skyLanterns[i];
-      const climb = ((t * l.spd + l.phase * 4) % 28);
-      l.mesh.position.set(
-        l.bx + Math.sin(t * 0.4 + l.phase) * 3.2,
-        l.baseY + climb,
-        l.bz + Math.cos(t * 0.35 + l.phase) * 3.2,
-      );
+    if (skyLanterns.length && (frameTick === 0 || t === 0)) {
+      for (let i = 0; i < skyLanterns.length; i++) {
+        const l = skyLanterns[i];
+        const climb = ((t * l.spd + l.phase * 4) % 28);
+        l.mesh.position.set(
+          l.bx + Math.sin(t * 0.4 + l.phase) * 3.2,
+          l.baseY + climb,
+          l.bz + Math.cos(t * 0.35 + l.phase) * 3.2,
+        );
+      }
     }
   }
 

@@ -72,18 +72,18 @@ export const PAL = {
   rail: '#544c58',
   ballast: '#bfb39f',
   // sun-baked terracotta & weathered clay tiles with warm hue separation against ivory walls
-  roofs: ['#be563a', '#ab4b34', '#c96546', '#b1553c', '#9e4b38', '#b85e42', '#a5503b', '#c26849', '#b0593e', '#925440', '#7e6456', '#948d82', '#8a6d58', '#6b8ba0', '#a24638'].map(hex),
-  walls: ['#f4e4c2', '#f8edd2', '#edd7a4', '#f3e2bb', '#eae3ce', '#f0d8bf', '#eed9ae', '#f7edd5', '#ebd39a', '#dce4ce', '#d4e2e8', '#f0d2be', '#e5cea0', '#d4dec8', '#e9c89c', '#eccd8a', '#e6c484', '#f2dfd8'].map(hex),
+  roofs: ['#c25236', '#ab4830', '#cf6444', '#b4543b', '#9c4836', '#ba5e40', '#a44e39', '#c76846', '#b0593e', '#925440', '#7e6456', '#948d82', '#8a6d58', '#5c84a2', '#a24336'].map(hex),
+  walls: ['#f5e3be', '#f9edd0', '#eed69e', '#f4e1b8', '#eae3ce', '#f2d3b8', '#efd7a8', '#f8edd2', '#eccf8e', '#d6e3c8', '#cfe0ea', '#f1ceba', '#e6cba0', '#d0dec4', '#ebc596', '#efd086', '#e8c17e', '#f3dcd4'].map(hex),
   concrete: ['#e5dfd3', '#eae5da', '#ded7ca', '#e8e2d6'].map(hex),
   // the three building families (see scripts/build-data.mjs §4b)
-  indochine: ['#f2d282', '#e9c46e', '#f5dd9e', '#eec97a', '#f7e5b8', '#eac168', '#f2d5a8'].map(hex), // warm lime-wash ochres
-  indochineRoof: ['#c25b3e', '#b45238', '#c96647', '#aa4c34'].map(hex), // sunlit Marseille tile
+  indochine: ['#f4d17c', '#ebc268', '#f6dc98', '#efc874', '#f8e4b4', '#ecc062', '#f3d4a2'].map(hex), // warm lime-wash ochres
+  indochineRoof: ['#c4583a', '#b64f35', '#cc6444', '#aa4932'].map(hex), // sunlit Marseille tile
   tradWall: ['#744e3c', '#654434', '#7e5842', '#884b3b', '#705141'].map(hex), // jackfruit-wood panels
   tradRoof: ['#7d6556', '#866c5a', '#706055', '#8a725d', '#6d6a5a'].map(hex), // old liệt tiles, weathered
   thatch: ['#c5b176', '#baa56a', '#ceba82', '#b09b64'].map(hex), // rice-straw roofs
   thatchWall: ['#c6ac86', '#b79c76', '#d1b892', '#9b8064'].map(hex), // earth and bamboo walls
-  pastel: ['#f3f5ef', '#e5f0ea', '#dfecf4', '#f7eee0', '#f3e3dd', '#eaf2dc', '#f8f5ec', '#dae8ee', '#f6e4ca', '#e8ecf0', '#efe4f0', '#e2eee2'].map(hex),
-  metalRoof: ['#4f7da2', '#3f6a8e', '#a4433a', '#538a7c', '#98a6ae', '#3e6284'].map(hex), // painted sheet roofs
+  pastel: ['#f4f5ef', '#dfefe7', '#d9ebf4', '#f8ede0', '#f4dfd9', '#e6f1d4', '#f9f5eb', '#d2e5ed', '#f7e1c2', '#e4eaf0', '#eee0f0', '#deede0'].map(hex),
+  metalRoof: ['#4478a2', '#37648a', '#b24238', '#448a78', '#96a5ae', '#365c82'].map(hex), // painted sheet roofs
   // roof families read from the satellite scene (scripts/fetch-roofs.py; index = family: 1 red tile, 2 blue sheet,
   // 3 pale concrete or light sheet, 4 grey concrete or weathered tile)
   roofFamily: [null,
@@ -92,7 +92,7 @@ export const PAL = {
     ['#e7e3db', '#edeae2', '#dfdacf', '#f2eee4'],
     ['#a5a097', '#95918a', '#b1aca3', '#8b8780', '#837c75']].map((f) => f && f.map(hex)),
   whitewash: ['#f8f6ef', '#f3f1e9', '#fbf8f1', '#f1efe7', '#f6f3ea', '#efede5'].map(hex), // the Lê Lợi ward (issue #5)
-  modernWall: ['#ebe6dc', '#e1dde0', '#ede5d4', '#d8e2e8', '#e6e0d6'].map(hex),
+  modernWall: ['#ece6da', '#e0dde2', '#efe5d0', '#d2e0ea', '#e7e0d2', '#f2e8da'].map(hex),
   imperialRoof: hex('#e6a824'),
   imperialRoof2: hex('#cf911e'),
   jadeRoof: hex('#34946e'),

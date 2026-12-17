@@ -345,3 +345,104 @@ export function createBronzePlaqueTexture(): THREE.CanvasTexture {
   return toTexture(canvas);
 }
 
+export function createSteleTexture(): THREE.CanvasTexture {
+  const { canvas, ctx } = makeCanvas(256, 448);
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 448);
+    grad.addColorStop(0, '#44413c');
+    grad.addColorStop(0.5, '#3b3833');
+    grad.addColorStop(1, '#2f2d29');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 448);
+    drawGreekKeyBorder(ctx, 10, 10, 236, 428, '#d4b25c', 3);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f2cc63';
+    ctx.font = '700 24px "Times New Roman", Georgia, serif';
+    ctx.fillText('DI TÍCH LỊCH SỬ', 128, 56);
+    ctx.font = '800 28px "Times New Roman", Georgia, serif';
+    ctx.fillText('QUỐC HỌC HUẾ', 128, 92);
+
+    ctx.fillStyle = '#d4b25c';
+    ctx.fillRect(62, 116, 132, 2);
+
+    ctx.fillStyle = '#ead9ac';
+    ctx.font = '600 17px "Be Vietnam Pro", Arial, sans-serif';
+    const lines = [
+      'THÀNH LẬP 1896',
+      'KHU DI TÍCH',
+      'QUỐC GIA ĐẶC BIỆT',
+      'NƠI CHỦ TỊCH',
+      'HỒ CHÍ MINH',
+      'TỪNG THEO HỌC',
+      '1907 – 1909',
+    ];
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, 128, 158 + idx * 36);
+    });
+  }
+  return toTexture(canvas);
+}
+
+export function createSchoolEmblemTexture(): THREE.CanvasTexture {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  if (ctx) {
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.fillStyle = '#f2ead9';
+    ctx.beginPath();
+    ctx.arc(128, 128, 120, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#942624';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.arc(128, 128, 110, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#d9a438';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(128, 128, 98, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Stylized clock / heritage medallion face
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const r0 = i % 3 === 0 ? 74 : 80;
+      ctx.strokeStyle = '#33241d';
+      ctx.lineWidth = i % 3 === 0 ? 5 : 3;
+      ctx.beginPath();
+      ctx.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0);
+      ctx.lineTo(128 + Math.cos(a) * 90, 128 + Math.sin(a) * 90);
+      ctx.stroke();
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#942624';
+    ctx.font = '800 32px "Times New Roman", Georgia, serif';
+    ctx.fillText('1896', 128, 90);
+
+    // Clock hands (10:10 classic pose)
+    ctx.strokeStyle = '#241a16';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(128, 128);
+    ctx.lineTo(94, 108);
+    ctx.moveTo(128, 128);
+    ctx.lineTo(176, 100);
+    ctx.stroke();
+
+    ctx.fillStyle = '#d9a438';
+    ctx.beginPath();
+    ctx.arc(128, 128, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#942624';
+    ctx.font = '700 20px "Be Vietnam Pro", Arial, sans-serif';
+    ctx.fillText('QUỐC HỌC', 128, 174);
+  }
+  return toTexture(canvas);
+}

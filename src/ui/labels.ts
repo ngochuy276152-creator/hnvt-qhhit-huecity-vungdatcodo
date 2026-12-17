@@ -329,6 +329,11 @@ export function createLabels(
     const camZ = camera.position.z;
     const camGroundAlt = camY - (LAND_Y + rise(camX, camZ));
 
+    const camEl = camera.matrixWorld.elements;
+    const fwdX = -camEl[8];
+    const fwdY = -camEl[9];
+    const fwdZ = -camEl[10];
+
     chosenCount = 0;
     if (enabled && streetAnchors.length > 0 && camGroundAlt < STREET_GLOBAL_MAX_ALT_M) {
       placedByName.clear();
@@ -342,6 +347,7 @@ export function createLabels(
         const dx = a.pos.x - camX;
         const dy = a.pos.y - camY;
         const dz = a.pos.z - camZ;
+        if (dx * fwdX + dy * fwdY + dz * fwdZ <= 0) continue;
         const distSq = dx * dx + dy * dy + dz * dz;
         if (distSq > a.maxDistSq || distSq < STREET_MIN_DIST_SQ) continue;
 
@@ -512,6 +518,10 @@ export function createLabels(
       const camX = camera.position.x;
       const camY = camera.position.y;
       const camZ = camera.position.z;
+      const camEl = camera.matrixWorld.elements;
+      const fwdX = -camEl[8];
+      const fwdY = -camEl[9];
+      const fwdZ = -camEl[10];
 
       for (let i = 0; i < orderedItems.length; i++) {
         const item = orderedItems[i];
@@ -531,18 +541,22 @@ export function createLabels(
             const dx = item.pos.x - camX;
             const dy = item.pos.y - camY;
             const dz = item.pos.z - camZ;
-            const distSq = dx * dx + dy * dy + dz * dz;
-            if (distSq >= item.farLimitSq || distSq <= MIN_VISIBLE_DIST_SQ) {
+            if (!item.shown && dx * fwdX + dy * fwdY + dz * fwdZ <= 0) {
               show = false;
             } else {
-              const dist = Math.sqrt(distSq);
-              fade = Math.min(
-                1,
-                (item.farLimit - dist) / (item.farLimit * FADE_FRACTION),
-                (dist - MIN_VISIBLE_DIST_M) / NEAR_FADE_SPAN_M,
-                altCeiling <= 0 ? 1 : (altCeiling - altitude) / (altCeiling * FADE_FRACTION),
-              );
-              if (fade < MIN_FADE_ALPHA) show = false;
+              const distSq = dx * dx + dy * dy + dz * dz;
+              if (distSq >= item.farLimitSq || distSq <= MIN_VISIBLE_DIST_SQ) {
+                show = false;
+              } else {
+                const dist = Math.sqrt(distSq);
+                fade = Math.min(
+                  1,
+                  (item.farLimit - dist) / (item.farLimit * FADE_FRACTION),
+                  (dist - MIN_VISIBLE_DIST_M) / NEAR_FADE_SPAN_M,
+                  altCeiling <= 0 ? 1 : (altCeiling - altitude) / (altCeiling * FADE_FRACTION),
+                );
+                if (fade < MIN_FADE_ALPHA) show = false;
+              }
             }
           }
         }

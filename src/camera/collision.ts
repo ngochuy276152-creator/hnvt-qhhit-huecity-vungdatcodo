@@ -374,21 +374,52 @@ export function createWorldCollision({ buildings = [], infill = [], trees = [], 
     for (const record of records) if (record?.[0]?.length >= 6) addPolygonRings([record[0]]);
   }
 
+  const EMPTY_OPENINGS: Float32Array[] = [];
+
   function addInfillRecords(records: ArrayLike<number> = [], start = 0, end = Math.floor(records.length / 8)) {
-    const count = Math.floor(records.length / 8);
-    for (let i = start; i < Math.min(count, end); i++) {
+    const count = Math.min(Math.floor(records.length / 8), end);
+    for (let i = start; i < count; i++) {
       const at = i * 8;
       const x = records[at] * DECIMETRES_TO_METRES;
       const z = records[at + 1] * DECIMETRES_TO_METRES;
       const halfWidth = Math.abs(records[at + 2] * DECIMETRES_TO_METRES) * 0.5;
       const halfDepth = Math.abs(records[at + 3] * DECIMETRES_TO_METRES) * 0.5;
       const angle = records[at + 4] * MILLIRADIANS_TO_RADIANS;
-      const cosine = Math.cos(angle), sine = Math.sin(angle);
-      const ring: number[] = [];
-      for (const [u, v] of [[-halfWidth, -halfDepth], [halfWidth, -halfDepth], [halfWidth, halfDepth], [-halfWidth, halfDepth]]) {
-        ring.push(x + u * cosine - v * sine, z + u * sine + v * cosine);
-      }
-      addPolygonRings([ring], 1);
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const wx = halfWidth * cos;
+      const wz = halfWidth * sin;
+      const dx = halfDepth * sin;
+      const dz = halfDepth * cos;
+
+      const x0 = x - wx + dx, z0 = z - wz - dz;
+      const x1 = x + wx + dx, z1 = z + wz - dz;
+      const x2 = x + wx - dx, z2 = z + wz + dz;
+      const x3 = x - wx - dx, z3 = z - wz + dz;
+
+      const ring = new Float32Array(8);
+      ring[0] = x0; ring[1] = z0;
+      ring[2] = x1; ring[3] = z1;
+      ring[4] = x2; ring[5] = z2;
+      ring[6] = x3; ring[7] = z3;
+
+      let minX = x0, maxX = x0, minZ = z0, maxZ = z0;
+      if (x1 < minX) minX = x1; else if (x1 > maxX) maxX = x1;
+      if (x2 < minX) minX = x2; else if (x2 > maxX) maxX = x2;
+      if (x3 < minX) minX = x3; else if (x3 > maxX) maxX = x3;
+      if (z1 < minZ) minZ = z1; else if (z1 > maxZ) maxZ = z1;
+      if (z2 < minZ) minZ = z2; else if (z2 > maxZ) maxZ = z2;
+      if (z3 < minZ) minZ = z3; else if (z3 > maxZ) maxZ = z3;
+
+      addToGrid({
+        id: nextColliderId++,
+        kind: 'polygon',
+        rings: [ring],
+        openings: EMPTY_OPENINGS,
+        minX, maxX, minZ, maxZ,
+        minY: -Infinity,
+        maxY: Infinity,
+      });
     }
   }
 
@@ -751,17 +782,44 @@ export function createWorldCollision({ buildings = [], infill = [], trees = [], 
     return { x, z, blocked };
   }
 
+  let sliceChannel: MessageChannel | null = null;
+  let resolveSlice: (() => void) | null = null;
+  const yieldSlice = () => {
+    if (typeof MessageChannel === 'undefined') {
+      return new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+    if (!sliceChannel) {
+      sliceChannel = new MessageChannel();
+      sliceChannel.port1.onmessage = () => {
+        const resolve = resolveSlice;
+        resolveSlice = null;
+        resolve?.();
+      };
+    }
+    return new Promise<void>((resolve) => {
+      resolveSlice = resolve;
+      sliceChannel!.port2.postMessage(0);
+    });
+  };
+
   async function addTile(data: any) {
+    let sliceStart = performance.now();
     if (data?.bld) addBuildingRecords(data.bld);
     const infillCount = Math.floor((data?.infill?.length || 0) / 8);
-    for (let start = 0; start < infillCount; start += 768) {
-      addInfillRecords(data.infill, start, start + 768);
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    for (let start = 0; start < infillCount; start += 1024) {
+      addInfillRecords(data.infill, start, start + 1024);
+      if (start + 1024 < infillCount && performance.now() - sliceStart > 4.5) {
+        await yieldSlice();
+        sliceStart = performance.now();
+      }
     }
     const treeCount = Math.floor((data?.trees?.length || 0) / 4);
-    for (let start = 0; start < treeCount; start += 2048) {
-      addTreeRecords(data.trees, start, start + 2048);
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    for (let start = 0; start < treeCount; start += 2560) {
+      addTreeRecords(data.trees, start, start + 2560);
+      if (start + 2560 < treeCount && performance.now() - sliceStart > 4.5) {
+        await yieldSlice();
+        sliceStart = performance.now();
+      }
     }
   }
 

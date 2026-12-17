@@ -27,14 +27,15 @@ export const RESIZE_FULL = 2;
 const MAX_POST_PIXELS = 2.4e6;
 
 const ADAPTIVE_QUALITY = {
-  slowFrameMs: 42,
-  maxFrameCreditMs: 250,
-  triggerBudgetMs: 2500,
+  slowFrameMs: 36,
+  maxFrameCreditMs: 180,
+  triggerBudgetMs: 1200,
   initialDetailReachLowM: 900,
   initialDetailReachHighM: 1500,
   tiers: [
-    { minPixelRatio: 1.0, pixelRatioStep: 0.25 },
-    { minPixelRatio: 1.0, pixelRatioStep: 0.2 },
+    { minPixelRatio: 1.0, pixelRatioStep: 0.25, reachLow: 760, reachHigh: 1250 },
+    { minPixelRatio: 0.85, pixelRatioStep: 0.2, reachLow: 620, reachHigh: 950 },
+    { minPixelRatio: 0.75, pixelRatioStep: 0.15, reachLow: 500, reachHigh: 720 },
   ],
 } as const;
 
@@ -76,7 +77,7 @@ export function fitPixelRatio(viewportW = innerWidth, viewportH = innerHeight) {
 
 /**
  * Multi-tier adaptive quality monitor: tracks sustained slow frames while the tab
- * is visible and degrades optional passes in controlled steps.
+ * is visible and degrades optional passes and LOD reach in controlled steps.
  */
 export function createAdaptiveQuality(opts: {
   renderer: THREE.WebGLRenderer;
@@ -89,7 +90,7 @@ export function createAdaptiveQuality(opts: {
   let lastTimestamp = 0;
   let pixelRatio = quality.pixelRatio;
   let perfTier = 0;
-  const detailReach: number = quality.low
+  let detailReach: number = quality.low
     ? ADAPTIVE_QUALITY.initialDetailReachLowM
     : ADAPTIVE_QUALITY.initialDetailReachHighM;
 
@@ -101,19 +102,18 @@ export function createAdaptiveQuality(opts: {
   });
 
   function stepDown() {
-    if (perfTier === 0) {
-      const tier = ADAPTIVE_QUALITY.tiers[0];
-      perfTier = 1;
+    if (perfTier >= ADAPTIVE_QUALITY.tiers.length) return;
+    const tier = ADAPTIVE_QUALITY.tiers[perfTier];
+    perfTier++;
+    if (perfTier === 1) {
       water.mesh.userData.setReflection?.(false);
-      pixelRatio = Math.max(tier.minPixelRatio, Math.min(pixelRatio, renderer.getPixelRatio()) - tier.pixelRatioStep);
-    } else if (perfTier === 1) {
-      const tier = ADAPTIVE_QUALITY.tiers[1];
-      perfTier = 2;
+    } else if (perfTier === 2) {
       if (post) post.setFast(true);
-      pixelRatio = Math.max(tier.minPixelRatio, Math.min(pixelRatio, renderer.getPixelRatio()) - tier.pixelRatioStep);
-    } else {
-      return;
+    } else if (perfTier === 3) {
+      if (post?.setEffects) post.setEffects({ smaa: false, shafts: false });
     }
+    detailReach = quality.low ? tier.reachLow : tier.reachHigh;
+    pixelRatio = Math.max(tier.minPixelRatio, Math.min(pixelRatio, renderer.getPixelRatio()) - tier.pixelRatioStep);
     quality.pixelRatio = pixelRatio;
     onRequestBufferResize();
   }

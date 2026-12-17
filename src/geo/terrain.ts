@@ -185,6 +185,10 @@ export function rise(x: number, z: number) {
   return fx > fz ? h00 + (h10 - h00) * fx + (h11 - h10) * fz : h00 + (h11 - h01) * fx + (h01 - h00) * fz;
 }
 
+export function inRiseBounds(x0: number, z0: number, x1: number, z1: number) {
+  return !!terrainGrid && x1 >= riseMinX && x0 <= riseMaxX && z1 >= riseMinZ && z0 <= riseMaxZ;
+}
+
 export const groundY = (x: number, z: number) => LAND_Y + rise(x, z);
 
 export const pondY = (data: any, idx: number) => {

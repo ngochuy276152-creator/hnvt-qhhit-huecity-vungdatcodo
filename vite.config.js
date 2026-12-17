@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -88,6 +89,7 @@ function createMediaMiddleware() {
     const rangeHeader = req.headers.range;
 
     res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
     res.setHeader('Content-Type', contentType);
 
     if (rangeHeader) {
@@ -115,6 +117,113 @@ function createMediaMiddleware() {
   };
 }
 
+const STATIC_MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.bin': 'application/octet-stream',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+};
+
+const COMPRESSIBLE_EXTS = new Set(['.html', '.js', '.css', '.json', '.svg']);
+const MAX_SERVER_CACHE_ENTRIES = 160;
+const MAX_SERVER_CACHE_FILE_BYTES = 2 * 1024 * 1024;
+
+function staticCacheControlFor(urlPath, ext) {
+  if (urlPath.startsWith('/assets/')) return 'public, max-age=31536000, immutable';
+  if (ext === '.webp' || ext === '.png' || ext === '.jpg' || ext === '.woff2' || ext === '.woff' || ext === '.svg') {
+    return 'public, max-age=86400, stale-while-revalidate=604800';
+  }
+  if (urlPath.startsWith('/data/')) return 'public, max-age=3600, stale-while-revalidate=86400';
+  return 'public, max-age=300';
+}
+
+function createStaticCacheMiddleware(rootDir, enableMemoryCache) {
+  const memCache = new Map();
+
+  return (req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const rawUrl = (req.url || '').split('?')[0];
+    if (!rawUrl || rawUrl.startsWith('/VIDEO/') || rawUrl.startsWith('/AMTHANH/')) return next();
+
+    const rel = rawUrl === '/' ? 'index.html' : rawUrl.replace(/^\/+/, '');
+    if (!rel || rel.includes('..') || rel.includes('\\')) return next();
+
+    const ext = path.extname(rel).toLowerCase();
+    if (!STATIC_MIME_TYPES[ext]) return next();
+
+    const cacheControl = staticCacheControlFor(rawUrl, ext);
+    res.setHeader('Cache-Control', cacheControl);
+
+    if (!enableMemoryCache) return next();
+
+    const fullPath = path.join(rootDir, rel);
+    if (!existsSync(fullPath)) return next();
+    let st;
+    try { st = statSync(fullPath); } catch { return next(); }
+    if (!st.isFile() || st.size <= 0 || st.size > MAX_SERVER_CACHE_FILE_BYTES) return next();
+
+    const etag = `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+    let cached = memCache.get(rel);
+    if (!cached || cached.etag !== etag) {
+      const raw = readFileSync(fullPath);
+      const canCompress = COMPRESSIBLE_EXTS.has(ext) && raw.length >= 512;
+      cached = {
+        etag,
+        contentType: STATIC_MIME_TYPES[ext],
+        raw,
+        br: canCompress ? brotliCompressSync(raw) : null,
+        gz: canCompress ? gzipSync(raw) : null,
+      };
+      if (memCache.size >= MAX_SERVER_CACHE_ENTRIES) {
+        const firstKey = memCache.keys().next().value;
+        if (firstKey) memCache.delete(firstKey);
+      }
+      memCache.set(rel, cached);
+    }
+
+    res.setHeader('ETag', cached.etag);
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (req.headers['if-none-match'] === cached.etag) {
+      res.statusCode = 304;
+      res.end();
+      return;
+    }
+
+    const acceptEnc = String(req.headers['accept-encoding'] || '');
+    let payload = cached.raw;
+    let encoding = '';
+    if (cached.br && acceptEnc.includes('br')) {
+      payload = cached.br;
+      encoding = 'br';
+    } else if (cached.gz && acceptEnc.includes('gzip')) {
+      payload = cached.gz;
+      encoding = 'gzip';
+    }
+
+    res.statusCode = 200;
+    res.setHeader('Content-Type', cached.contentType);
+    if (encoding) res.setHeader('Content-Encoding', encoding);
+    res.setHeader('Content-Length', String(payload.length));
+    if (req.method === 'HEAD') res.end();
+    else res.end(payload);
+  };
+}
+
+function minifyHtmlDocument(html) {
+  return html
+    .replace(/<!--(?!\[if)[\s\S]*?-->/g, '')
+    .replace(/>\s+</g, '><')
+    .replace(/\n\s+/g, '\n')
+    .trim();
+}
+
 function hueMediaPlugin() {
   const virtualId = 'virtual:hue-media';
   const resolvedVirtualId = '\0' + virtualId;
@@ -132,9 +241,11 @@ function hueMediaPlugin() {
       return `export const videos = ${JSON.stringify(videos)};\nexport const audios = ${JSON.stringify(audios)};\n`;
     },
     configureServer(server) {
+      server.middlewares.use(createStaticCacheMiddleware(path.join(ROOT_DIR, 'public'), false));
       server.middlewares.use(createMediaMiddleware());
     },
     configurePreviewServer(server) {
+      server.middlewares.use(createStaticCacheMiddleware(outDir, true));
       server.middlewares.use(createMediaMiddleware());
     },
     configResolved(config) {
@@ -165,13 +276,20 @@ export default defineConfig({
   plugins: [
     hueMediaPlugin(),
     {
-      name: 'hue-cache-name',
-      transformIndexHtml: (html) => html.replace('__HUE_CACHE_NAME__', dataCacheName),
+      name: 'hue-cache-name-and-minify-html',
+      enforce: 'post',
+      transformIndexHtml(html, ctx) {
+        const withCacheName = html.replace('__HUE_CACHE_NAME__', dataCacheName);
+        return ctx?.bundle ? minifyHtmlDocument(withCacheName) : withCacheName;
+      },
     },
   ],
   server: { port: 3000, host: '0.0.0.0', allowedHosts: true },
   build: {
     target: 'es2022',
+    minify: true,
+    cssMinify: true,
+    modulePreload: { polyfill: false },
     chunkSizeWarningLimit: 1200,
     rolldownOptions: {
       output: {

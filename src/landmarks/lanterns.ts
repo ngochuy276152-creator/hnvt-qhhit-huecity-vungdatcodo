@@ -136,10 +136,19 @@ function createLanternMaterials(uTime: { value: number }) {
 // Hoa đăng — paper lotus lanterns with a candle inside, set on the Hương in front of the Citadel.
 export function makeLanterns(data: any, group: THREE.Group, track: any, isLand: (x: number, z: number) => boolean) {
   if (!track) return null;
+  const probeTmp = { x: 0, z: 0, tx: 0, tz: 0 };
   const nearestAlong = (x: number, z: number) => {
     let bestS = 0, bestDistSq = Infinity;
-    for (let dist = 0; dist <= track.total; dist += TRACK_STEP_M) {
-      const pt = track.at(dist);
+    const coarse = 20;
+    for (let dist = 0; dist <= track.total; dist += coarse) {
+      const pt = track.at(dist, probeTmp);
+      const distSq = (pt.x - x) ** 2 + (pt.z - z) ** 2;
+      if (distSq < bestDistSq) { bestDistSq = distSq; bestS = dist; }
+    }
+    const lo = Math.max(0, bestS - coarse);
+    const hi = Math.min(track.total, bestS + coarse);
+    for (let dist = lo; dist <= hi; dist += TRACK_STEP_M) {
+      const pt = track.at(dist, probeTmp);
       const distSq = (pt.x - x) ** 2 + (pt.z - z) ** 2;
       if (distSq < bestDistSq) { bestDistSq = distSq; bestS = dist; }
     }

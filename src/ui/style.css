@@ -351,14 +351,25 @@ body[data-time='2'] .pop-btn-main:hover {
 .mute-btn[aria-pressed='true'] .ic-vol-off { display: block; }
 
 .field-label { font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-top: 2px; }
+.music-select-row { display: flex; align-items: center; gap: 6px; }
+.music-select-row .pop-select { flex: 1 1 auto; min-width: 0; }
+.music-step-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 34px; flex: none; border-radius: 10px;
+  border: 1px solid var(--glass-hairline); background: var(--chip-bg);
+  color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.12s;
+}
+.music-step-btn:hover { background: var(--wash); border-color: var(--gold-line); color: var(--accent-ink); }
+.music-step-btn:active { transform: scale(0.94); }
 .pop-select {
   width: 100%; height: 34px; padding: 0 10px; border-radius: 10px;
   border: 1px solid var(--glass-hairline); background: var(--chip-bg);
   color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 500;
   cursor: pointer;
 }
-.pop-select option { background: #fbf8f2; color: #241d18; }
-body[data-time='2'] .pop-select option { background: #1e182c; color: #f4ead8; }
+.pop-select option, .pop-select optgroup { background: #fbf8f2; color: #241d18; }
+body[data-time='2'] .pop-select option, body[data-time='2'] .pop-select optgroup { background: #1e182c; color: #f4ead8; }
 .pop-note { margin: 0; font-size: 11px; line-height: 1.4; color: var(--ink-soft); }
 
 #seg-lang {
@@ -561,7 +572,7 @@ body.intro-open #places, body.intro-open #attrib, body.intro-open #labels, body.
   padding: 24px 28px 24px; border-radius: 28px;
   background:
     linear-gradient(145deg, rgba(22, 16, 26, 0.88), rgba(38, 28, 20, 0.92)),
-    url('./trangnen.jpg') center/cover no-repeat;
+    url('./trangnen.webp') center/cover no-repeat;
   border: 1.5px solid rgba(240, 189, 74, 0.55);
   box-shadow:
     0 36px 90px rgba(10, 6, 4, 0.72),
@@ -694,7 +705,11 @@ body.exploring {
 #explore-minimap[hidden] { display: none; }
 .exp-radar-bars { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 4px; height: 7px; }
 .stat-bar { position: relative; background: rgba(8, 12, 12, 0.72); border-radius: 3px; overflow: hidden; }
-.stat-bar > i { display: block; height: 100%; transition: width 0.16s linear; }
+.stat-bar > i {
+  display: block; width: 100%; height: 100%;
+  transform-origin: left center; transform: scaleX(1);
+  transition: transform 0.16s linear; will-change: transform;
+}
 .stat-bar.health > i { background: #4fd17a; }
 .stat-bar.armor > i { background: #59b3f5; }
 .stat-bar.special > i { background: #f0c45a; }
@@ -1057,8 +1072,34 @@ dialog#video-modal {
   color: #f5efe2;
 }
 dialog#video-modal::backdrop { background: rgba(10, 8, 12, 0.68); backdrop-filter: blur(6px); }
-.video-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.video-head h2 { margin: 0; font-size: 22px; color: #fdfaf3; }
+.video-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.video-head h2 { margin: 0; font-size: 21px; color: #fdfaf3; }
+.video-head-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.video-nav-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1); color: #f5efe2;
+  font-size: 17px; font-weight: 600; line-height: 1;
+  transition: background-color 0.15s, transform 0.12s;
+}
+.video-nav-btn:hover { background: rgba(240, 189, 74, 0.28); color: #fff6dc; }
+.video-nav-btn:active { transform: scale(0.92); }
+.video-counter {
+  font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: rgba(245, 239, 226, 0.78); padding: 0 4px; white-space: nowrap;
+}
+.video-filters {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+}
+.video-filter-pill {
+  padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 550;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(240, 189, 74, 0.2);
+  color: rgba(245, 239, 226, 0.85); transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.video-filter-pill:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(240, 189, 74, 0.45); }
+.video-filter-pill[aria-selected='true'] {
+  background: rgba(240, 189, 74, 0.25); border-color: #f0bd4a; color: #fff7df; font-weight: 650;
+}
 #video-close { background: rgba(255, 255, 255, 0.1); color: #f5efe2; border-radius: 50%; }
 #video-close:hover { background: rgba(255, 255, 255, 0.2); }
 .video-playlist {
@@ -1067,14 +1108,18 @@ dialog#video-modal::backdrop { background: rgba(10, 8, 12, 0.68); backdrop-filte
 }
 .video-playlist[hidden] { display: none; }
 .video-slider-track {
-  display: flex; gap: 10px; padding-bottom: 6px; width: max-content;
+  position: relative; height: 56px; padding-bottom: 6px;
+}
+.video-slider-slice {
+  position: absolute; left: 0; top: 0;
+  display: flex; gap: 10px; will-change: transform;
 }
 .video-slide-item {
   display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px;
   border-radius: 12px; font-size: 13px; font-weight: 500;
   background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(240, 189, 74, 0.22);
   color: #f5efe2; cursor: pointer; transition: background 0.15s, border-color 0.15s;
-  max-width: 240px; text-align: left;
+  width: 256px; flex: 0 0 256px; height: 50px; text-align: left;
 }
 .video-slide-item:hover {
   background: rgba(255, 255, 255, 0.12); border-color: rgba(240, 189, 74, 0.45);
@@ -1084,19 +1129,21 @@ dialog#video-modal::backdrop { background: rgba(10, 8, 12, 0.68); backdrop-filte
 }
 .video-slide-item video,
 .video-slide-item img {
-  width: 56px; height: 34px; object-fit: cover; border-radius: 8px; background: #000;
+  width: 60px; height: 36px; object-fit: cover; border-radius: 8px; background: #000;
   flex-shrink: 0; pointer-events: none;
 }
 .video-slide-info {
-  display: flex; flex-direction: column; gap: 2px; overflow: hidden;
+  display: flex; flex-direction: column; gap: 3px; overflow: hidden; min-width: 0;
 }
+.video-slide-meta { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .video-slide-title {
   overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  line-height: 1.35; font-size: 12.5px;
+  line-height: 1.3; font-size: 12px;
 }
 .video-badge {
-  display: inline-block; font-size: 9.5px; font-weight: 700; text-transform: uppercase;
-  padding: 1px 5px; border-radius: 4px; letter-spacing: 0.04em; width: fit-content;
+  display: inline-block; font-size: 9.5px; font-weight: 700;
+  padding: 1px 6px; border-radius: 4px; letter-spacing: 0.02em;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .video-badge.yt { background: #e62117; color: #ffffff; }
 .video-badge.cld { background: #2f54eb; color: #ffffff; }
@@ -1112,24 +1159,7 @@ dialog#video-modal::backdrop { background: rgba(10, 8, 12, 0.68); backdrop-filte
 }
 #intro-video-player[hidden],
 #intro-youtube-player[hidden] { display: none; }
-.video-add-row {
-  display: flex; gap: 8px; margin-top: 10px; align-items: center;
-}
-.video-input {
-  flex: 1; padding: 7px 12px; border-radius: 10px; font-size: 12.5px;
-  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #f5efe2; outline: none; transition: border-color 0.15s;
-}
-.video-input:focus {
-  border-color: #f0bd4a;
-}
-.video-btn-add {
-  padding: 7px 13px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
-  background: #f0bd4a; color: #1a1622; border: none; cursor: pointer;
-  white-space: nowrap; transition: opacity 0.15s, transform 0.15s;
-}
-.video-btn-add:hover { opacity: 0.9; }
-.video-btn-add:active { transform: scale(0.97); }
+
 .video-empty {
   margin: 0; padding: 48px 20px; text-align: center;
   font-size: 14px; color: rgba(245, 239, 226, 0.78);
@@ -1161,7 +1191,7 @@ dialog#video-modal::backdrop { background: rgba(10, 8, 12, 0.68); backdrop-filte
   position: fixed; inset: 0; display: grid; place-items: center; padding: 24px;
   background:
     linear-gradient(135deg, rgba(18, 14, 22, 0.82) 0%, rgba(32, 24, 18, 0.72) 50%, rgba(12, 10, 15, 0.90) 100%),
-    url('./trangnen.jpg') center/cover no-repeat;
+    url('./trangnen.webp') center/cover no-repeat;
   color: #f5efe2; z-index: 10;
   transition: opacity 0.85s ease 0.08s, visibility 0s linear 0.95s;
   text-align: center;
@@ -1230,10 +1260,12 @@ dialog#video-modal::backdrop { background: rgba(10, 8, 12, 0.68); backdrop-filte
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 3px rgba(0, 0, 0, 0.4) inset;
 }
 #loader .bar i {
-  display: block; height: 100%; width: 0%; border-radius: 999px;
+  display: block; height: 100%; width: 100%; border-radius: 999px;
   background: linear-gradient(90deg, #c13a3a 0%, #e04a4b 48%, #f0bd4a 100%);
   box-shadow: 0 0 12px rgba(240, 189, 74, 0.6);
-  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left center; transform: scaleX(0);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 #loader [hidden] { display: none; }
 body.loading #top-left, body.loading #card { z-index: 11; }

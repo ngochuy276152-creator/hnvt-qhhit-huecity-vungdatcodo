@@ -40,7 +40,7 @@ function partyTexture() {
       partyMap = new THREE.Texture();
     } else {
       partyMap = new THREE.TextureLoader().load(
-        './data/kits/party-flag.png',
+        './data/kits/party-flag.webp',
         undefined,
         undefined,
         (error) => console.error('Could not load the bundled Party flag image', error),

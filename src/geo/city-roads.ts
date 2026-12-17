@@ -82,9 +82,15 @@ export function inClearing(clearings: ClearingBox[], x: number, z: number) {
 
 export function clearingsOf(data: any): ClearingBox[] {
   return placeClearings(data).map((ring: number[][]) => {
-    const xs = ring.map((pt) => pt[0]);
-    const zs = ring.map((pt) => pt[1]);
-    return { ring, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < ring.length; i++) {
+      const rx = ring[i][0], rz = ring[i][1];
+      if (rx < x0) x0 = rx;
+      if (rx > x1) x1 = rx;
+      if (rz < z0) z0 = rz;
+      if (rz > z1) z1 = rz;
+    }
+    return { ring, x0, x1, z0, z1 };
   });
 }
 
@@ -293,23 +299,44 @@ function landingTilt(pts: number[][], len: number, width: number) {
   };
 }
 
+const roadAccCache = new WeakMap<number[][], Float64Array>();
+
 function pointAlongPath(pts: number[][], dist: number) {
-  let acc = 0;
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const start = pts[i];
-    const end = pts[i + 1];
-    const segLen = Math.hypot(end[0] - start[0], end[1] - start[1]);
-    if (acc + segLen >= dist && segLen > 0) {
-      const frac = (dist - acc) / segLen;
-      return {
-        p: [start[0] + (end[0] - start[0]) * frac, start[1] + (end[1] - start[1]) * frac],
-        a: Math.atan2(end[1] - start[1], end[0] - start[0]),
-      };
+  const n = pts.length;
+  let acc = roadAccCache.get(pts);
+  if (!acc) {
+    acc = new Float64Array(n);
+    for (let i = 1; i < n; i++) {
+      const a = pts[i - 1], b = pts[i];
+      acc[i] = acc[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]);
     }
-    acc += segLen;
+    roadAccCache.set(pts, acc);
   }
-  const start = pts[pts.length - 2];
-  const end = pts[pts.length - 1];
+  const total = acc[n - 1];
+  if (dist > total || n < 2) {
+    const start = pts[n - 2];
+    const end = pts[n - 1];
+    return { p: end, a: Math.atan2(end[1] - start[1], end[0] - start[0]) };
+  }
+  let lo = 1;
+  let hi = n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (acc[mid] < dist) lo = mid + 1;
+    else hi = mid;
+  }
+  const segLen = acc[lo] - acc[lo - 1];
+  if (segLen > 0) {
+    const start = pts[lo - 1];
+    const end = pts[lo];
+    const frac = (dist - acc[lo - 1]) / segLen;
+    return {
+      p: [start[0] + (end[0] - start[0]) * frac, start[1] + (end[1] - start[1]) * frac],
+      a: Math.atan2(end[1] - start[1], end[0] - start[0]),
+    };
+  }
+  const start = pts[n - 2];
+  const end = pts[n - 1];
   return { p: end, a: Math.atan2(end[1] - start[1], end[0] - start[0]) };
 }
 

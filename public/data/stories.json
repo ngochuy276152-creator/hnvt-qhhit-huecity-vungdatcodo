@@ -2154,7 +2154,7 @@
       {
         "file": "thienan.jpg",
         "page": "https://mia.vn/cam-nang-du-lich/kham-pha-dan-vien-thien-an-mang-ve-dep-co-kinh-va-an-chua-nhieu-bi-an-tai-hue-13347",
-        "thumb": "./data/place-images/thienan.jpg",
+        "thumb": "./data/place-images/thienan.webp",
         "width": 960,
         "height": 436,
         "author": "MIA.vn",
@@ -2806,7 +2806,7 @@
       {
         "file": "giahoi.jpg",
         "page": "https://khamphahue.com.vn",
-        "thumb": "./data/place-images/giahoi.jpg",
+        "thumb": "./data/place-images/giahoi.webp",
         "width": 850,
         "height": 586,
         "author": "Khám phá Huế",
@@ -5494,7 +5494,7 @@
       {
         "file": "photay_real.jpg",
         "page": "https://vnexpress.net",
-        "thumb": "./data/place-images/photay_real.jpg",
+        "thumb": "./data/place-images/photay_real.webp",
         "width": 650,
         "height": 366,
         "author": "VnExpress",
@@ -5820,7 +5820,7 @@
       {
         "file": "quantuong.jpg",
         "page": "https://hanoimoi.vn",
-        "thumb": "./data/place-images/quantuong.jpg",
+        "thumb": "./data/place-images/quantuong.webp",
         "width": 900,
         "height": 600,
         "author": "Báo Hà Nội Mới",
@@ -6762,7 +6762,7 @@
       {
         "file": "baotanghcm.jpg",
         "page": "https://hue.gov.vn",
-        "thumb": "./data/place-images/baotanghcm.jpg",
+        "thumb": "./data/place-images/baotanghcm.webp",
         "width": 720,
         "height": 420,
         "author": "Cổng TTĐT TP Huế",
@@ -6950,7 +6950,7 @@
       {
         "file": "tayloc.jpg",
         "page": "https://hue.gov.vn",
-        "thumb": "./data/place-images/tayloc.jpg",
+        "thumb": "./data/place-images/tayloc.webp",
         "width": 720,
         "height": 406,
         "author": "Cổng TTĐT TP Huế",
@@ -7050,7 +7050,7 @@
       {
         "file": "ancuu.jpg",
         "page": "https://thuanhoa.hue.gov.vn",
-        "thumb": "./data/place-images/ancuu.jpg",
+        "thumb": "./data/place-images/ancuu.webp",
         "width": 720,
         "height": 486,
         "author": "UBND Quận Thuận Hóa",
@@ -7492,7 +7492,7 @@
       {
         "file": "benxebac.jpg",
         "page": "https://vexere.com/blog/ben-xe-phia-bac-hue",
-        "thumb": "./data/place-images/benxebac.jpg",
+        "thumb": "./data/place-images/benxebac.webp",
         "width": 960,
         "height": 676,
         "author": "VeXeRe",
@@ -7610,7 +7610,7 @@
       {
         "file": "aeon.jpg",
         "page": "https://tuoitre.vn",
-        "thumb": "./data/place-images/aeon.jpg",
+        "thumb": "./data/place-images/aeon.webp",
         "width": 960,
         "height": 600,
         "author": "Báo Tuổi Trẻ",
@@ -7716,7 +7716,7 @@
       {
         "file": "go.jpg",
         "page": "https://odinland.com",
-        "thumb": "./data/place-images/go.jpg",
+        "thumb": "./data/place-images/go.webp",
         "width": 960,
         "height": 540,
         "author": "Odin Land",
@@ -8258,7 +8258,7 @@
       {
         "file": "dienmayxanh.jpg",
         "page": "https://www.dienmayxanh.com",
-        "thumb": "./data/place-images/dienmayxanh.jpg",
+        "thumb": "./data/place-images/dienmayxanh.webp",
         "width": 800,
         "height": 600,
         "author": "Điện Máy XANH",
@@ -8886,7 +8886,7 @@
       {
         "file": "imperialhotel.jpg",
         "page": "https://ttchospitality.vn",
-        "thumb": "./data/place-images/imperialhotel.jpg",
+        "thumb": "./data/place-images/imperialhotel.webp",
         "width": 960,
         "height": 640,
         "author": "TTC Hospitality",
@@ -9038,7 +9038,7 @@
       {
         "file": "centuryriverside.jpg",
         "page": "https://century.brghospitality.vn",
-        "thumb": "./data/place-images/centuryriverside.jpg",
+        "thumb": "./data/place-images/centuryriverside.webp",
         "width": 960,
         "height": 532,
         "author": "Century Riverside Hue",
@@ -9114,7 +9114,7 @@
       {
         "file": "huonggiang.jpg",
         "page": "https://www.huonggianghotel.com.vn",
-        "thumb": "./data/place-images/huonggiang.jpg",
+        "thumb": "./data/place-images/huonggiang.webp",
         "width": 960,
         "height": 640,
         "author": "Huong Giang Hotel Resort & Spa",
@@ -10574,7 +10574,7 @@
       {
         "file": "golim.jpg",
         "page": "https://vnexpress.net",
-        "thumb": "./data/place-images/golim.jpg",
+        "thumb": "./data/place-images/golim.webp",
         "width": 960,
         "height": 540,
         "author": "VnExpress",
@@ -11026,7 +11026,7 @@
       {
         "file": "chodinhbridge.jpg",
         "page": "https://huengaynay.vn",
-        "thumb": "./data/place-images/chodinhbridge.jpg",
+        "thumb": "./data/place-images/chodinhbridge.webp",
         "width": 960,
         "height": 636,
         "author": "Báo Huế Ngày Nay",
@@ -11102,7 +11102,7 @@
       {
         "file": "cong3thang2_real.jpg",
         "page": "https://visithue.vn",
-        "thumb": "./data/place-images/cong3thang2_real.jpg",
+        "thumb": "./data/place-images/cong3thang2_real.webp",
         "width": 960,
         "height": 720,
         "author": "Cổng thông tin Du lịch Thừa Thiên Huế",
@@ -11724,7 +11724,7 @@
       {
         "file": "tonducthangpark.jpg",
         "page": "https://huengaynay.vn",
-        "thumb": "./data/place-images/tonducthangpark.jpg",
+        "thumb": "./data/place-images/tonducthangpark.webp",
         "width": 640,
         "height": 478,
         "author": "Báo Huế Ngày Nay",
@@ -11876,7 +11876,7 @@
       {
         "file": "chocong.jpg",
         "page": "https://danviet.vn",
-        "thumb": "./data/place-images/chocong.jpg",
+        "thumb": "./data/place-images/chocong.webp",
         "width": 800,
         "height": 450,
         "author": "Báo Dân Việt",
@@ -12118,7 +12118,7 @@
       {
         "file": "chothuybieu.jpg",
         "page": "https://khamphahue.com.vn",
-        "thumb": "./data/place-images/chothuybieu.jpg",
+        "thumb": "./data/place-images/chothuybieu.webp",
         "width": 640,
         "height": 480,
         "author": "Khám phá Huế",

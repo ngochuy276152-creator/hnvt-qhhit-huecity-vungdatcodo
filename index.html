@@ -7,7 +7,7 @@
     <meta name="description" content="Huế, bên dòng Hương — khám phá trung tâm Huế trong không gian 3D dựng từ dữ liệu OpenStreetMap." />
     <meta property="og:title" content="Huế · bên dòng Hương" />
     <meta property="og:description" content="Huế, bên dòng Hương — khám phá trung tâm Huế trong không gian 3D dựng từ dữ liệu OpenStreetMap." />
-    <title>Huế · bên dòng Hương</title>
+    <title>HUẾ · THƯƠNG</title>
     <link rel="icon" type="image/webp" href="./logo.svg.webp" />
     <link rel="shortcut icon" type="image/webp" href="./logo.svg.webp" />
     <link rel="apple-touch-icon" href="./logo.svg.webp" />
@@ -112,7 +112,11 @@
                 <span id="music-volume-val" class="val-pill">45%</span>
               </div>
               <label class="field-label" for="music-track" data-t="musicTrack"></label>
-              <select id="music-track" class="pop-select"></select>
+              <div class="music-select-row">
+                <button id="btn-music-prev" class="music-step-btn" type="button" title="Bài trước">‹</button>
+                <select id="music-track" class="pop-select"></select>
+                <button id="btn-music-next" class="music-step-btn" type="button" title="Bài kế tiếp">›</button>
+              </div>
               <p id="music-source-note" class="pop-note"></p>
             </div>
 
@@ -257,9 +261,9 @@
       <button id="explore-radar-wrap" type="button" class="exp-radar glass" aria-label="Bản đồ thu nhỏ — chạm để mở bản đồ toàn thành phố Huế">
         <canvas id="explore-minimap" width="236" height="148" role="img" aria-label="Bản đồ nhỏ các địa danh quanh bạn"></canvas>
         <div class="exp-radar-bars" aria-hidden="true">
-          <div class="stat-bar health"><i id="bar-health-fill" style="width:100%"></i></div>
-          <div class="stat-bar armor"><i id="bar-armor-fill" style="width:100%"></i></div>
-          <div class="stat-bar special"><i id="bar-special-fill" style="width:100%"></i></div>
+          <div class="stat-bar health"><i id="bar-health-fill" style="transform:scaleX(1)"></i></div>
+          <div class="stat-bar armor"><i id="bar-armor-fill" style="transform:scaleX(1)"></i></div>
+          <div class="stat-bar special"><i id="bar-special-fill" style="transform:scaleX(1)"></i></div>
         </div>
         <span class="exp-radar-hint" data-t="expMapHint"></span>
       </button>
@@ -275,8 +279,8 @@
             <span class="w-star" aria-hidden="true">★</span>
           </div>
           <div class="exp-mob-bars" aria-hidden="true">
-            <div class="stat-bar health"><i id="mob-health-fill" style="width:100%"></i></div>
-            <div class="stat-bar armor"><i id="mob-armor-fill" style="width:100%"></i></div>
+            <div class="stat-bar health"><i id="mob-health-fill" style="transform:scaleX(1)"></i></div>
+            <div class="stat-bar armor"><i id="mob-armor-fill" style="transform:scaleX(1)"></i></div>
           </div>
           <div class="exp-cash-row">
             <span id="exp-clock">16:25</span>
@@ -377,17 +381,19 @@
     <dialog id="video-modal" class="glass" aria-labelledby="video-modal-title">
       <div class="video-head">
         <h2 id="video-modal-title" data-t="videoModalTitle"></h2>
-        <button id="video-close" class="icon small" type="button"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
+        <div class="video-head-actions">
+          <button id="video-prev" class="video-nav-btn" type="button" title="Video trước">‹</button>
+          <span id="video-counter" class="video-counter"></span>
+          <button id="video-next" class="video-nav-btn" type="button" title="Video tiếp theo">›</button>
+          <button id="video-close" class="icon small" type="button"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
+        </div>
       </div>
+      <div id="video-filters" class="video-filters" role="tablist"></div>
       <div id="video-playlist" class="video-playlist" hidden></div>
       <div class="video-stage">
         <video id="intro-video-player" controls playsinline preload="metadata"></video>
         <iframe id="intro-youtube-player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen hidden></iframe>
         <p id="video-empty" class="video-empty" data-t="videoEmpty" hidden></p>
-      </div>
-      <div class="video-add-row">
-        <input id="video-url-input" class="video-input" type="url" placeholder="Thêm link YouTube hoặc Cloudinary/MP4 lớn hơn 30MB..." />
-        <button id="btn-add-video" class="video-btn-add" type="button">Thêm video</button>
       </div>
       <div id="video-desc" class="video-desc" hidden>
         <p id="video-desc-song" class="video-desc-song"></p>
@@ -403,7 +409,7 @@
         <span class="intro-corner bl" aria-hidden="true"></span>
         <span class="intro-corner br" aria-hidden="true"></span>
         <div class="intro-head">
-          <img class="intro-image" src="./CTT.webp" alt="Cầu Trường Tiền bắc qua sông Hương">
+          <img class="intro-image" src="./CTT.webp" width="640" height="293" alt="Cầu Trường Tiền bắc qua sông Hương" loading="lazy" decoding="async">
           <div class="intro-titles">
             <span class="intro-kicker" data-t="introKicker"></span>
             <h2>Huế</h2>
@@ -458,7 +464,7 @@
         </div>
         <h1>Huế</h1>
         <p id="loader-subtitle" class="loader-sub">Không gian 3D di sản bên dòng Hương</p>
-        <img class="loader-crest" src="./CTT.webp" alt="Cầu Trường Tiền trên sông Hương">
+        <img class="loader-crest" src="./CTT.webp" width="640" height="293" alt="Cầu Trường Tiền trên sông Hương" fetchpriority="high" decoding="async">
         <p id="loader-text"></p>
         <div class="bar"><i id="loader-bar"></i></div>
         <!-- shown instead of the bar when the scene cannot start (no WebGL, or a load error): src/ui/fallback.js -->

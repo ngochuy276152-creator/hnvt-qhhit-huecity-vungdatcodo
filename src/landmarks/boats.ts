@@ -125,10 +125,15 @@ function makeTrack(pts: number[][]) {
     total,
     at(dist: number, out: Record<string, any> = {}) {
       const clamped = Math.max(0, Math.min(total, dist));
-      let i = 1;
-      while (i < acc.length - 1 && acc[i] < clamped) i++;
-      const p0 = pts[i - 1], p1 = pts[i], t0 = vertexTangents[i - 1], t1 = vertexTangents[i];
-      const frac = (clamped - acc[i - 1]) / Math.max(1e-6, acc[i] - acc[i - 1]);
+      let lo = 1;
+      let hi = acc.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (acc[mid] < clamped) lo = mid + 1;
+        else hi = mid;
+      }
+      const p0 = pts[lo - 1], p1 = pts[lo], t0 = vertexTangents[lo - 1], t1 = vertexTangents[lo];
+      const frac = (clamped - acc[lo - 1]) / Math.max(1e-6, acc[lo] - acc[lo - 1]);
       const tx = t0[0] + (t1[0] - t0[0]) * frac, tz = t0[1] + (t1[1] - t0[1]) * frac, len = Math.hypot(tx, tz) || 1;
       out.x = p0[0] + (p1[0] - p0[0]) * frac;
       out.z = p0[1] + (p1[1] - p0[1]) * frac;
@@ -139,12 +144,14 @@ function makeTrack(pts: number[][]) {
   };
 }
 
+const trackProbeTmp = { x: 0, z: 0, tx: 0, tz: 0 };
+
 function findTrackS(track: any, px: number, pz: number) {
   let bestS = 0;
   let bestDistSq = Infinity;
   const step = 4;
   for (let s = 0; s <= track.total; s += step) {
-    const pt = track.at(s);
+    const pt = track.at(s, trackProbeTmp);
     const dSq = (pt.x - px) ** 2 + (pt.z - pz) ** 2;
     if (dSq < bestDistSq) {
       bestDistSq = dSq;
@@ -606,26 +613,90 @@ export function buildLanterns(data: any, group: THREE.Group) {
 // Dry land: inside a land polygon and outside its holes (and, with ponds, outside every pond).
 export function landTest(data: any, { ponds: withPonds = false } = {}) {
   const isValidRing = (arr: any) => Array.isArray(arr) && arr.length >= 6;
-  const polys: { outer: (x: number, z: number) => boolean; holes: ((x: number, z: number) => boolean)[]; x0: number; x1: number; z0: number; z1: number }[] = [];
+  const CELL = 64;
+  const OFF = 8192;
+  const STRIDE = 16384;
+  const cellKey = (ix: number, iz: number) => (ix + OFF) * STRIDE + (iz + OFF);
+
+  type LandPoly = { outer: (x: number, z: number) => boolean; holes: ((x: number, z: number) => boolean)[]; x0: number; x1: number; z0: number; z1: number };
+  type PondPoly = { test: (x: number, z: number) => boolean; x0: number; x1: number; z0: number; z1: number };
+
+  const polys: LandPoly[] = [];
+  const polyGrid = new Map<number, LandPoly[]>();
   for (const poly of (data && data.land) || []) {
     if (!Array.isArray(poly) || !isValidRing(poly[0])) continue;
     const rings = poly.filter(isValidRing).map(unflat);
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-    for (const pt of rings[0]) { x0 = Math.min(x0, pt[0]); x1 = Math.max(x1, pt[0]); z0 = Math.min(z0, pt[1]); z1 = Math.max(z1, pt[1]); }
-    polys.push({ outer: ringTest(rings[0]), holes: rings.slice(1).map((ring) => ringTest(ring)), x0, x1, z0, z1 });
+    for (const pt of rings[0]) {
+      if (pt[0] < x0) x0 = pt[0];
+      if (pt[0] > x1) x1 = pt[0];
+      if (pt[1] < z0) z0 = pt[1];
+      if (pt[1] > z1) z1 = pt[1];
+    }
+    const entry: LandPoly = { outer: ringTest(rings[0]), holes: rings.slice(1).map((ring) => ringTest(ring)), x0, x1, z0, z1 };
+    polys.push(entry);
+    const gx0 = Math.floor(x0 / CELL), gx1 = Math.floor(x1 / CELL);
+    const gz0 = Math.floor(z0 / CELL), gz1 = Math.floor(z1 / CELL);
+    for (let ix = gx0; ix <= gx1; ix++) {
+      for (let iz = gz0; iz <= gz1; iz++) {
+        const key = cellKey(ix, iz);
+        let bucket = polyGrid.get(key);
+        if (!bucket) polyGrid.set(key, bucket = []);
+        bucket.push(entry);
+      }
+    }
   }
-  const ponds: ((x: number, z: number) => boolean)[] = [];
+
+  const pondGrid = new Map<number, PondPoly[]>();
   if (withPonds) {
     for (const poly of (data && data.ponds) || []) {
-      if (Array.isArray(poly) && isValidRing(poly[0])) ponds.push(ringTest(unflat(poly[0])));
+      if (!Array.isArray(poly) || !isValidRing(poly[0])) continue;
+      const pts = unflat(poly[0]);
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const pt of pts) {
+        if (pt[0] < x0) x0 = pt[0];
+        if (pt[0] > x1) x1 = pt[0];
+        if (pt[1] < z0) z0 = pt[1];
+        if (pt[1] > z1) z1 = pt[1];
+      }
+      const entry: PondPoly = { test: ringTest(pts), x0, x1, z0, z1 };
+      const gx0 = Math.floor(x0 / CELL), gx1 = Math.floor(x1 / CELL);
+      const gz0 = Math.floor(z0 / CELL), gz1 = Math.floor(z1 / CELL);
+      for (let ix = gx0; ix <= gx1; ix++) {
+        for (let iz = gz0; iz <= gz1; iz++) {
+          const key = cellKey(ix, iz);
+          let bucket = pondGrid.get(key);
+          if (!bucket) pondGrid.set(key, bucket = []);
+          bucket.push(entry);
+        }
+      }
     }
   }
+
   return (x: number, z: number) => {
+    const key = cellKey(Math.floor(x / CELL), Math.floor(z / CELL));
+    const polyBucket = polyGrid.get(key);
+    if (!polyBucket) return false;
     let onDryLand = false;
-    for (const poly of polys) {
+    for (let i = 0; i < polyBucket.length; i++) {
+      const poly = polyBucket[i];
       if (x < poly.x0 || x > poly.x1 || z < poly.z0 || z > poly.z1) continue;
-      if (poly.outer(x, z) && !poly.holes.some((hole) => hole(x, z))) { onDryLand = true; break; }
+      if (poly.outer(x, z)) {
+        let inHole = false;
+        for (let h = 0; h < poly.holes.length; h++) {
+          if (poly.holes[h](x, z)) { inHole = true; break; }
+        }
+        if (!inHole) { onDryLand = true; break; }
+      }
     }
-    return onDryLand && !ponds.some((pond) => pond(x, z));
+    if (!onDryLand) return false;
+    if (!withPonds || !pondGrid.size) return true;
+    const pondBucket = pondGrid.get(key);
+    if (!pondBucket) return true;
+    for (let i = 0; i < pondBucket.length; i++) {
+      const pond = pondBucket[i];
+      if (x >= pond.x0 && x <= pond.x1 && z >= pond.z0 && z <= pond.z1 && pond.test(x, z)) return false;
+    }
+    return true;
   };
 }

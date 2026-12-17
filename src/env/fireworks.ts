@@ -127,13 +127,7 @@ export function buildFireworks() {
   const r1 = new Float32Array(maxParticles);
   const g1 = new Float32Array(maxParticles);
   const b1 = new Float32Array(maxParticles);
-
-  for (let i = 0; i < maxParticles; i++) {
-    age[i] = -1;
-    ptPos[i * 3 + 1] = -2000;
-    trPos[i * 6 + 1] = -2000;
-    trPos[i * 6 + 4] = -2000;
-  }
+  const crossetteQueue = new Float32Array(32 * 6);
 
   // Rocket pool SOA
   const rActive = new Uint8Array(MAX_ROCKETS);
@@ -151,10 +145,15 @@ export function buildFireworks() {
   const rPal = new Uint8Array(MAX_ROCKETS);
 
   const ptGeo = new THREE.BufferGeometry();
-  ptGeo.setAttribute('position', new THREE.BufferAttribute(ptPos, 3));
-  ptGeo.setAttribute('color', new THREE.BufferAttribute(ptCol, 3));
-  ptGeo.setAttribute('aSize', new THREE.BufferAttribute(ptSize, 1));
-  ptGeo.setAttribute('aAlpha', new THREE.BufferAttribute(ptAlpha, 1));
+  const ptPosAttr = new THREE.BufferAttribute(ptPos, 3).setUsage(THREE.DynamicDrawUsage);
+  const ptColAttr = new THREE.BufferAttribute(ptCol, 3).setUsage(THREE.DynamicDrawUsage);
+  const ptSizeAttr = new THREE.BufferAttribute(ptSize, 1).setUsage(THREE.DynamicDrawUsage);
+  const ptAlphaAttr = new THREE.BufferAttribute(ptAlpha, 1).setUsage(THREE.DynamicDrawUsage);
+  ptGeo.setAttribute('position', ptPosAttr);
+  ptGeo.setAttribute('color', ptColAttr);
+  ptGeo.setAttribute('aSize', ptSizeAttr);
+  ptGeo.setAttribute('aAlpha', ptAlphaAttr);
+  ptGeo.setDrawRange(0, 0);
 
   const ptUniforms = {
     uVisibility: { value: 0 },
@@ -211,9 +210,13 @@ export function buildFireworks() {
   points.visible = false;
 
   const trGeo = new THREE.BufferGeometry();
-  trGeo.setAttribute('position', new THREE.BufferAttribute(trPos, 3));
-  trGeo.setAttribute('color', new THREE.BufferAttribute(trCol, 3));
-  trGeo.setAttribute('aAlpha', new THREE.BufferAttribute(trAlpha, 1));
+  const trPosAttr = new THREE.BufferAttribute(trPos, 3).setUsage(THREE.DynamicDrawUsage);
+  const trColAttr = new THREE.BufferAttribute(trCol, 3).setUsage(THREE.DynamicDrawUsage);
+  const trAlphaAttr = new THREE.BufferAttribute(trAlpha, 1).setUsage(THREE.DynamicDrawUsage);
+  trGeo.setAttribute('position', trPosAttr);
+  trGeo.setAttribute('color', trColAttr);
+  trGeo.setAttribute('aAlpha', trAlphaAttr);
+  trGeo.setDrawRange(0, 0);
 
   const trMat = new THREE.ShaderMaterial({
     uniforms: { uVisibility: ptUniforms.uVisibility },
@@ -269,15 +272,18 @@ export function buildFireworks() {
   const _axisB = new THREE.Vector3();
   const _up = new THREE.Vector3(0, 1, 0);
 
-  function allocParticle(): number {
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const idx = particleCursor;
-      particleCursor = (particleCursor + 1) % maxParticles;
-      if (age[idx] < 0) return idx;
-    }
-    const idx = particleCursor;
-    particleCursor = (particleCursor + 1) % maxParticles;
-    return idx;
+  function copyParticle(dst: number, src: number) {
+    const d3 = dst * 3, s3 = src * 3;
+    ptPos[d3] = ptPos[s3]; ptPos[d3 + 1] = ptPos[s3 + 1]; ptPos[d3 + 2] = ptPos[s3 + 2];
+    vx[dst] = vx[src]; vy[dst] = vy[src]; vz[dst] = vz[src];
+    age[dst] = age[src]; maxLife[dst] = maxLife[src];
+    dragArr[dst] = dragArr[src]; gravArr[dst] = gravArr[src];
+    trailScaleArr[dst] = trailScaleArr[src];
+    baseSizeArr[dst] = baseSizeArr[src];
+    strobeArr[dst] = strobeArr[src];
+    subBurstFlag[dst] = subBurstFlag[src];
+    r0[dst] = r0[src]; g0[dst] = g0[src]; b0[dst] = b0[src];
+    r1[dst] = r1[src]; g1[dst] = g1[src]; b1[dst] = b1[src];
   }
 
   function spawnParticle(
@@ -288,11 +294,28 @@ export function buildFireworks() {
     life: number, size: number, drag: number, grav: number,
     trailScale: number, strobe = 0, subBurst = 0,
   ) {
-    const idx = allocParticle();
+    let idx: number;
+    if (activeParticles < maxParticles) {
+      idx = activeParticles++;
+    } else {
+      idx = particleCursor;
+      particleCursor = (particleCursor + 1) % maxParticles;
+    }
     const i3 = idx * 3;
+    const i6 = idx * 6;
+    const i2 = idx * 2;
     ptPos[i3] = x;
     ptPos[i3 + 1] = y;
     ptPos[i3 + 2] = z;
+    ptAlpha[idx] = 0;
+    trPos[i6] = x;
+    trPos[i6 + 1] = y;
+    trPos[i6 + 2] = z;
+    trPos[i6 + 3] = x;
+    trPos[i6 + 4] = y;
+    trPos[i6 + 5] = z;
+    trAlpha[i2] = 0;
+    trAlpha[i2 + 1] = 0;
     vx[idx] = pvx;
     vy[idx] = pvy;
     vz[idx] = pvz;
@@ -735,62 +758,32 @@ export function buildFireworks() {
       }
     }
 
-    // 3. Integrate particles + update Points & LineSegments trail buffers
-    let aliveCount = 0;
-    for (let i = 0; i < maxParticles; i++) {
-      if (age[i] < 0) continue;
-      age[i] += stepDt;
-      const curAge = age[i];
+    // 3. Integrate dense active particles + update Points & LineSegments trail buffers
+    let crossetteN = 0;
+    for (let i = 0; i < activeParticles; ) {
+      const curAge = age[i] + stepDt;
+      age[i] = curAge;
       const life = maxLife[i];
-
       const i3 = i * 3;
-      const i6 = i * 6;
-      const i2 = i * 2;
 
       if (curAge >= life) {
-        // Check for Crossette secondary split!
-        if (subBurstFlag[i] === 1) {
-          subBurstFlag[i] = 0;
-          const bx = ptPos[i3];
-          const by = ptPos[i3 + 1];
-          const bz = ptPos[i3 + 2];
-          const cr = r1[i];
-          const cg = g1[i];
-          const cb = b1[i];
-          age[i] = -1;
-          ptAlpha[i] = 0;
-          trAlpha[i2] = 0;
-          trAlpha[i2 + 1] = 0;
-          ptPos[i3 + 1] = -2000;
-          trPos[i6 + 1] = -2000;
-          trPos[i6 + 4] = -2000;
-          for (let s = 0; s < 12; s++) {
-            const u = Math.random() * 2 - 1;
-            const th = Math.random() * Math.PI * 2;
-            const rr = Math.sqrt(Math.max(0, 1 - u * u));
-            const spd = 12 + Math.random() * 10;
-            spawnParticle(
-              bx, by, bz,
-              rr * Math.cos(th) * spd, u * spd + 2, rr * Math.sin(th) * spd,
-              1.0, 0.98, 0.9,
-              cr, cg, cb,
-              0.85 + Math.random() * 0.45, 7.8, 1.8, 9.5, 0.08, 32, 0,
-            );
-          }
-          continue;
+        if (subBurstFlag[i] === 1 && crossetteN < 32) {
+          const cBase = crossetteN * 6;
+          crossetteQueue[cBase] = ptPos[i3];
+          crossetteQueue[cBase + 1] = ptPos[i3 + 1];
+          crossetteQueue[cBase + 2] = ptPos[i3 + 2];
+          crossetteQueue[cBase + 3] = r1[i];
+          crossetteQueue[cBase + 4] = g1[i];
+          crossetteQueue[cBase + 5] = b1[i];
+          crossetteN++;
         }
-
-        age[i] = -1;
-        ptAlpha[i] = 0;
-        trAlpha[i2] = 0;
-        trAlpha[i2 + 1] = 0;
-        ptPos[i3 + 1] = -2000;
-        trPos[i6 + 1] = -2000;
-        trPos[i6 + 4] = -2000;
+        activeParticles--;
+        if (i < activeParticles) copyParticle(i, activeParticles);
         continue;
       }
 
-      aliveCount++;
+      const i6 = i * 6;
+      const i2 = i * 2;
       const damp = Math.exp(-dragArr[i] * stepDt);
       vx[i] *= damp;
       vy[i] = vy[i] * damp - gravArr[i] * stepDt;
@@ -844,21 +837,46 @@ export function buildFireworks() {
 
       trAlpha[i2] = fade * 1.35;
       trAlpha[i2 + 1] = fade * 0.08;
+      i++;
     }
 
-    activeParticles = aliveCount;
+    for (let c = 0; c < crossetteN; c++) {
+      const cBase = c * 6;
+      const bx = crossetteQueue[cBase], by = crossetteQueue[cBase + 1], bz = crossetteQueue[cBase + 2];
+      const cr = crossetteQueue[cBase + 3], cg = crossetteQueue[cBase + 4], cb = crossetteQueue[cBase + 5];
+      for (let s = 0; s < 12; s++) {
+        const u = Math.random() * 2 - 1;
+        const th = Math.random() * Math.PI * 2;
+        const rr = Math.sqrt(Math.max(0, 1 - u * u));
+        const spd = 12 + Math.random() * 10;
+        spawnParticle(
+          bx, by, bz,
+          rr * Math.cos(th) * spd, u * spd + 2, rr * Math.sin(th) * spd,
+          1.0, 0.98, 0.9,
+          cr, cg, cb,
+          0.85 + Math.random() * 0.45, 7.8, 1.8, 9.5, 0.08, 32, 0,
+        );
+      }
+    }
+
+    const aliveCount = activeParticles;
     const anyVisible = aliveCount > 0 && visibility > 0.002;
     points.visible = anyVisible;
     trails.visible = anyVisible;
+    ptGeo.setDrawRange(0, aliveCount);
+    trGeo.setDrawRange(0, aliveCount * 2);
 
     if (aliveCount > 0) {
-      ptGeo.attributes.position.needsUpdate = true;
-      ptGeo.attributes.color.needsUpdate = true;
-      ptGeo.attributes.aSize.needsUpdate = true;
-      ptGeo.attributes.aAlpha.needsUpdate = true;
-      trGeo.attributes.position.needsUpdate = true;
-      trGeo.attributes.color.needsUpdate = true;
-      trGeo.attributes.aAlpha.needsUpdate = true;
+      const n3 = aliveCount * 3;
+      const n6 = aliveCount * 6;
+      const n2 = aliveCount * 2;
+      ptPosAttr.clearUpdateRanges(); ptPosAttr.addUpdateRange(0, n3); ptPosAttr.needsUpdate = true;
+      ptColAttr.clearUpdateRanges(); ptColAttr.addUpdateRange(0, n3); ptColAttr.needsUpdate = true;
+      ptSizeAttr.clearUpdateRanges(); ptSizeAttr.addUpdateRange(0, aliveCount); ptSizeAttr.needsUpdate = true;
+      ptAlphaAttr.clearUpdateRanges(); ptAlphaAttr.addUpdateRange(0, aliveCount); ptAlphaAttr.needsUpdate = true;
+      trPosAttr.clearUpdateRanges(); trPosAttr.addUpdateRange(0, n6); trPosAttr.needsUpdate = true;
+      trColAttr.clearUpdateRanges(); trColAttr.addUpdateRange(0, n6); trColAttr.needsUpdate = true;
+      trAlphaAttr.clearUpdateRanges(); trAlphaAttr.addUpdateRange(0, n2); trAlphaAttr.needsUpdate = true;
     }
   }
 

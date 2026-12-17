@@ -71,48 +71,52 @@ export function buildStreetLife(data: any, group: THREE.Group) {
   };
 
   const roadsAll = readRoads(data);
+  const isLand = landTest(data, { ponds: true });
+  const clearings = clearingsOf(data);
+  const places = placeById(data);
+  const ctx = { roads: roadsAll, isLand, clearings, places };
   const onCarriageway = buildCarriagewayChecker(roadsAll);
   const nearJunction = buildJunctionChecker(roadsAll);
 
   try {
-    const lamps = buildLampPosts(data, group, onCarriageway);
+    const lamps = buildLampPosts(data, group, onCarriageway, ctx);
     if (lamps) lampPositions = lamps;
   } catch (err) {
     console.warn('street life: skipped buildLampPosts', err);
   }
   try {
-    buildRoadSigns(data, group, onCarriageway, nearJunction);
+    buildRoadSigns(group, onCarriageway, nearJunction, ctx);
   } catch (err) {
     console.warn('street life: skipped buildRoadSigns', err);
   }
   try {
-    buildSidewalkTreePlanters(data, group, onCarriageway, nearJunction);
+    buildSidewalkTreePlanters(group, onCarriageway, nearJunction, ctx);
   } catch (err) {
     console.warn('street life: skipped buildSidewalkTreePlanters', err);
   }
   try {
-    buildParkBenches(data, group, onCarriageway, nearJunction);
+    buildParkBenches(group, onCarriageway, nearJunction, ctx);
   } catch (err) {
     console.warn('street life: skipped buildParkBenches', err);
   }
   try {
-    buildTrafficLights(data, group, onCarriageway);
+    buildTrafficLights(group, onCarriageway, ctx);
   } catch (err) {
     console.warn('street life: skipped buildTrafficLights', err);
   }
   try {
-    buildBusShelters(data, group, onCarriageway, nearJunction);
+    buildBusShelters(group, onCarriageway, nearJunction, ctx);
   } catch (err) {
     console.warn('street life: skipped buildBusShelters', err);
   }
   try {
-    const vendors = buildStreetVendors(data, group, onCarriageway, nearJunction, pushBlocker);
+    const vendors = buildStreetVendors(group, onCarriageway, nearJunction, pushBlocker, ctx);
     if (vendors) nearbyProviders.push(vendors.getNearby);
   } catch (err) {
     console.warn('street life: skipped buildStreetVendors', err);
   }
   try {
-    const ped = buildPedestrians(data, group, pushBlocker);
+    const ped = buildPedestrians(data, group, pushBlocker, ctx);
     if (ped) {
       updates.push(ped.update);
       nearbyProviders.push(ped.getNearby);
@@ -121,7 +125,7 @@ export function buildStreetLife(data: any, group: THREE.Group) {
     console.warn('street life: skipped buildPedestrians', err);
   }
   try {
-    const train = buildTrain(data, group, pushBlocker);
+    const train = buildTrain(data, group, pushBlocker, places);
     if (train) {
       updates.push(train.update);
       nearbyProviders.push(train.getNearby);
@@ -169,9 +173,20 @@ export function buildStreetLife(data: any, group: THREE.Group) {
 
 const maxLampPosts = () => (quality.low ? 800 : 3000);
 
+const CELL_OFF = 16384;
+const CELL_STRIDE = 32768;
+const packCellKey = (ix: number, iz: number) => (ix + CELL_OFF) * CELL_STRIDE + (iz + CELL_OFF);
+
+type StreetCtx = {
+  roads: any[];
+  isLand: (x: number, z: number) => boolean;
+  clearings: any[];
+  places: Map<string, any>;
+};
+
 function buildCarriagewayChecker(roads: any[]) {
   const G = 24;
-  const grid = new Map<string, [number, number, number, number, number][]>();
+  const grid = new Map<number, [number, number, number, number, number][]>();
   for (const road of roads) {
     if (road.unmarked || road.c > 4 || road.pts.length < 2) continue;
     for (let i = 0; i + 1 < road.pts.length; i++) {
@@ -185,7 +200,7 @@ function buildCarriagewayChecker(roads: any[]) {
       const seg: [number, number, number, number, number] = [a[0], a[1], b[0], b[1], hw];
       for (let ix = x0; ix <= x1; ix++) {
         for (let iz = z0; iz <= z1; iz++) {
-          const key = `${ix},${iz}`;
+          const key = packCellKey(ix, iz);
           let bucket = grid.get(key);
           if (!bucket) grid.set(key, bucket = []);
           bucket.push(seg);
@@ -194,7 +209,7 @@ function buildCarriagewayChecker(roads: any[]) {
     }
   }
   return (x: number, z: number, margin = 0.8) => {
-    const bucket = grid.get(`${Math.floor(x / G)},${Math.floor(z / G)}`);
+    const bucket = grid.get(packCellKey(Math.floor(x / G), Math.floor(z / G)));
     if (!bucket) return false;
     for (let i = 0; i < bucket.length; i++) {
       const [ax, az, bx, bz, hw] = bucket[i];
@@ -210,13 +225,13 @@ function buildCarriagewayChecker(roads: any[]) {
 
 function buildJunctionChecker(roads: any[]) {
   const CELL = 5;
-  const nodes = new Map<string, { x: number; z: number; roads: Set<number>; hw: number }>();
+  const nodes = new Map<number, { x: number; z: number; roads: Set<number>; hw: number }>();
   for (let ri = 0; ri < roads.length; ri++) {
     const road = roads[ri];
     if (road.unmarked || road.c > 4 || road.pts.length < 2) continue;
     for (let pi = 0; pi < road.pts.length; pi++) {
       const pt = road.pts[pi];
-      const key = `${Math.round(pt[0] / CELL)},${Math.round(pt[1] / CELL)}`;
+      const key = packCellKey(Math.round(pt[0] / CELL), Math.round(pt[1] / CELL));
       let entry = nodes.get(key);
       if (!entry) {
         entry = { x: pt[0], z: pt[1], roads: new Set(), hw: road.w * 0.5 };
@@ -227,11 +242,11 @@ function buildJunctionChecker(roads: any[]) {
     }
   }
   const JGRID = 32;
-  const jGrid = new Map<string, [number, number, number][]>();
+  const jGrid = new Map<number, [number, number, number][]>();
   for (const node of nodes.values()) {
     if (node.roads.size < 2) continue;
     const item: [number, number, number] = [node.x, node.z, node.hw];
-    const key = `${Math.floor(node.x / JGRID)},${Math.floor(node.z / JGRID)}`;
+    const key = packCellKey(Math.floor(node.x / JGRID), Math.floor(node.z / JGRID));
     let bucket = jGrid.get(key);
     if (!bucket) jGrid.set(key, bucket = []);
     bucket.push(item);
@@ -240,7 +255,7 @@ function buildJunctionChecker(roads: any[]) {
     const cx = Math.floor(x / JGRID), cz = Math.floor(z / JGRID);
     for (let ix = cx - 1; ix <= cx + 1; ix++) {
       for (let iz = cz - 1; iz <= cz + 1; iz++) {
-        const bucket = jGrid.get(`${ix},${iz}`);
+        const bucket = jGrid.get(packCellKey(ix, iz));
         if (!bucket) continue;
         for (let i = 0; i < bucket.length; i++) {
           const [jx, jz, hw] = bucket[i];
@@ -254,14 +269,12 @@ function buildJunctionChecker(roads: any[]) {
   };
 }
 
-function buildLampPosts(data: any, group: THREE.Group, onCarriageway: (x: number, z: number, m?: number) => boolean) {
-  const roads = readRoads(data);
+function buildLampPosts(data: any, group: THREE.Group, onCarriageway: (x: number, z: number, m?: number) => boolean, ctx: StreetCtx) {
+  const { roads, isLand, clearings, places } = ctx;
   const profiles = bridgeProfiles(data);
-  const kyDai = placeById(data).get('kydai') || [0, 0];
+  const kyDai = places.get('kydai') || [0, 0];
   const daVienOwned = replaced('bachho') ? daVienRoads(data) : null;
   const spots: [number, number, number, number, number, number][] = [];
-  const clearings = clearingsOf(data);
-  const isLand = landTest(data, { ponds: true });
 
   for (const road of roads) {
     if (road.c > 2 || road.unmarked || road.pts.length < 2 || (road.bridge && daVienOwned && daVienOwned.has(road.flat))) continue;
@@ -318,14 +331,12 @@ function buildLampPosts(data: any, group: THREE.Group, onCarriageway: (x: number
 }
 
 function buildRoadSigns(
-  data: any,
   group: THREE.Group,
   onCarriageway: (x: number, z: number, m?: number) => boolean,
   nearJunction: (x: number, z: number, pad?: number) => boolean,
+  ctx: StreetCtx,
 ) {
-  const roads = readRoads(data);
-  const isLand = landTest(data, { ponds: true });
-  const clearings = clearingsOf(data);
+  const { roads, isLand, clearings } = ctx;
   const groups: [number, number, number, number][][] = [[], [], [], [], []];
   let total = 0;
 
@@ -436,14 +447,12 @@ function buildRoadSigns(
 }
 
 function buildSidewalkTreePlanters(
-  data: any,
   group: THREE.Group,
   onCarriageway: (x: number, z: number, m?: number) => boolean,
   nearJunction: (x: number, z: number, pad?: number) => boolean,
+  ctx: StreetCtx,
 ) {
-  const roads = readRoads(data);
-  const isLand = landTest(data, { ponds: true });
-  const clearings = clearingsOf(data);
+  const { roads, isLand, clearings } = ctx;
   const spots: [number, number, number, number][] = [];
 
   for (const road of roads) {
@@ -499,14 +508,12 @@ function buildSidewalkTreePlanters(
 }
 
 function buildParkBenches(
-  data: any,
   group: THREE.Group,
   onCarriageway: (x: number, z: number, m?: number) => boolean,
   nearJunction: (x: number, z: number, pad?: number) => boolean,
+  ctx: StreetCtx,
 ) {
-  const roads = readRoads(data);
-  const isLand = landTest(data, { ponds: true });
-  const clearings = clearingsOf(data);
+  const { roads, isLand, clearings } = ctx;
   const spots: [number, number, number, number][] = [];
 
   for (const road of roads) {
@@ -558,20 +565,40 @@ function buildParkBenches(
   group.add(mesh);
 }
 
-function buildTrafficLights(data: any, group: THREE.Group, onCarriageway: (x: number, z: number, m?: number) => boolean) {
-  const roads = readRoads(data);
-  const isLand = landTest(data, { ponds: true });
-  const clearings = clearingsOf(data);
+function hasNearbySpot(grid: Map<number, [number, number][]>, cellSize: number, x: number, z: number, minDistSq: number) {
+  const cx = Math.floor(x / cellSize), cz = Math.floor(z / cellSize);
+  for (let ix = cx - 1; ix <= cx + 1; ix++) {
+    for (let iz = cz - 1; iz <= cz + 1; iz++) {
+      const bucket = grid.get(packCellKey(ix, iz));
+      if (!bucket) continue;
+      for (let i = 0; i < bucket.length; i++) {
+        const dx = bucket[i][0] - x, dz = bucket[i][1] - z;
+        if (dx * dx + dz * dz < minDistSq) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function addSpotToGrid(grid: Map<number, [number, number][]>, cellSize: number, x: number, z: number) {
+  const key = packCellKey(Math.floor(x / cellSize), Math.floor(z / cellSize));
+  let bucket = grid.get(key);
+  if (!bucket) grid.set(key, bucket = []);
+  bucket.push([x, z]);
+}
+
+function buildTrafficLights(group: THREE.Group, onCarriageway: (x: number, z: number, m?: number) => boolean, ctx: StreetCtx) {
+  const { roads, isLand, clearings } = ctx;
 
   // Snap major road vertices (c <= 1) into 6m cells to detect urban intersections
   const CELL = 6;
-  const nodeMap = new Map<string, { x: number; z: number; roads: Set<number>; dirs: [number, number][]; maxW: number }>();
+  const nodeMap = new Map<number, { x: number; z: number; roads: Set<number>; dirs: [number, number][]; maxW: number }>();
   for (let ri = 0; ri < roads.length; ri++) {
     const road = roads[ri];
     if (road.c > 1 || road.unmarked || road.bridge || road.pts.length < 2) continue;
     for (let pi = 0; pi < road.pts.length; pi++) {
       const pt = road.pts[pi];
-      const key = `${Math.round(pt[0] / CELL)},${Math.round(pt[1] / CELL)}`;
+      const key = packCellKey(Math.round(pt[0] / CELL), Math.round(pt[1] / CELL));
       let entry = nodeMap.get(key);
       if (!entry) {
         entry = { x: pt[0], z: pt[1], roads: new Set(), dirs: [], maxW: road.w };
@@ -586,10 +613,13 @@ function buildTrafficLights(data: any, group: THREE.Group, onCarriageway: (x: nu
   }
 
   const intersections: { x: number; z: number; dir: [number, number]; w: number; distCore: number }[] = [];
+  const jctGrid = new Map<number, [number, number][]>();
+  const MIN_JCT_DIST = 48;
+  const MIN_JCT_DIST_SQ = MIN_JCT_DIST * MIN_JCT_DIST;
   for (const node of nodeMap.values()) {
     if (node.roads.size < 2 || node.dirs.length < 2) continue;
-    // Skip points too close to another already chosen intersection
-    if (intersections.some((it) => Math.hypot(it.x - node.x, it.z - node.z) < 48)) continue;
+    if (hasNearbySpot(jctGrid, MIN_JCT_DIST, node.x, node.z, MIN_JCT_DIST_SQ)) continue;
+    addSpotToGrid(jctGrid, MIN_JCT_DIST, node.x, node.z);
     intersections.push({
       x: node.x,
       z: node.z,
@@ -661,15 +691,16 @@ function buildTrafficLights(data: any, group: THREE.Group, onCarriageway: (x: nu
 }
 
 function buildBusShelters(
-  data: any,
   group: THREE.Group,
   onCarriageway: (x: number, z: number, m?: number) => boolean,
   nearJunction: (x: number, z: number, pad?: number) => boolean,
+  ctx: StreetCtx,
 ) {
-  const roads = readRoads(data);
-  const isLand = landTest(data, { ponds: true });
-  const clearings = clearingsOf(data);
+  const { roads, isLand, clearings } = ctx;
   const spots: [number, number, number, number][] = [];
+  const busGrid = new Map<number, [number, number][]>();
+  const MIN_BUS_DIST = 85;
+  const MIN_BUS_DIST_SQ = MIN_BUS_DIST * MIN_BUS_DIST;
 
   for (const road of roads) {
     if (road.c !== 0 || road.unmarked || road.pts.length < 2 || road.bridge || road.len < 90) continue;
@@ -682,7 +713,8 @@ function buildBusShelters(
       if (!isLand(bx, bz)) continue;
       if (clearings.length && inClearing(clearings, bx, bz)) continue;
       if (onCarriageway(bx, bz, 1.85) || nearJunction(bx, bz, 6.0)) continue;
-      if (spots.some(([sx, sz]) => Math.hypot(sx - bx, sz - bz) < 85)) continue;
+      if (hasNearbySpot(busGrid, MIN_BUS_DIST, bx, bz, MIN_BUS_DIST_SQ)) continue;
+      addSpotToGrid(busGrid, MIN_BUS_DIST, bx, bz);
       const yaw = a + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
       spots.push([bx, bz, LAND_Y + rise(bx, bz), yaw]);
     }
@@ -732,16 +764,13 @@ function buildBusShelters(
 }
 
 function buildStreetVendors(
-  data: any,
   group: THREE.Group,
   onCarriageway: (x: number, z: number, m?: number) => boolean,
   nearJunction: (x: number, z: number, pad?: number) => boolean,
   pushBlocker: (out: any[], used: number, bx: number, bz: number, br: number, minY: number, maxY: number) => number,
+  ctx: StreetCtx,
 ) {
-  const roads = readRoads(data);
-  const isLand = landTest(data, { ponds: true });
-  const clearings = clearingsOf(data);
-  const places = placeById(data);
+  const { roads, isLand, clearings, places } = ctx;
   const hubs: [number, number][] = [[0, 0]];
   for (const id of ['dongba', 'photay', 'ndchieu', 'kydai', 'gahue', 'vincom', 'go']) {
     const pt = places.get(id) as [number, number] | undefined;
@@ -750,6 +779,9 @@ function buildStreetVendors(
 
   const maxTotal = quality.low ? 54 : 150;
   const spots: { x: number; z: number; y: number; yaw: number; variant: number; radius: number }[] = [];
+  const vendorGrid = new Map<number, [number, number][]>();
+  const MIN_VENDOR_DIST = 18;
+  const MIN_VENDOR_DIST_SQ = MIN_VENDOR_DIST * MIN_VENDOR_DIST;
 
   for (const road of roads) {
     if (road.c > 2 || road.unmarked || road.pts.length < 2 || road.bridge) continue;
@@ -764,7 +796,8 @@ function buildStreetVendors(
       if (!isLand(vx, vz)) continue;
       if (clearings.length && inClearing(clearings, vx, vz)) continue;
       if (onCarriageway(vx, vz, 1.5) || nearJunction(vx, vz, 5.2)) continue;
-      if (spots.some((s) => Math.hypot(s.x - vx, s.z - vz) < 18)) continue;
+      if (hasNearbySpot(vendorGrid, MIN_VENDOR_DIST, vx, vz, MIN_VENDOR_DIST_SQ)) continue;
+      addSpotToGrid(vendorGrid, MIN_VENDOR_DIST, vx, vz);
       const vy = LAND_Y + rise(vx, vz);
       const yaw = a + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
       const variant = spots.length % 3;
@@ -880,14 +913,34 @@ function buildStreetVendors(
     group.add(mesh);
   }
 
+  const nearbyGrid = new Map<number, typeof spots>();
+  const VENDOR_CELL = 24;
+  for (let i = 0; i < spots.length; i++) {
+    const s = spots[i];
+    const key = packCellKey(Math.floor(s.x / VENDOR_CELL), Math.floor(s.z / VENDOR_CELL));
+    let bucket = nearbyGrid.get(key);
+    if (!bucket) nearbyGrid.set(key, bucket = []);
+    bucket.push(s);
+  }
+
   const getNearby = (x: number, z: number, radius: number, out: any[], used: number) => {
     const checkR = radius + 1.8;
-    for (let i = 0; i < spots.length; i++) {
-      const s = spots[i];
-      const dx = s.x - x, dz = s.z - z;
-      if (Math.abs(dx) > checkR || Math.abs(dz) > checkR) continue;
-      if (dx * dx + dz * dz < (radius + s.radius) ** 2) {
-        used = pushBlocker(out, used, s.x, s.z, s.radius, s.y, s.y + 2.4);
+    const minCX = Math.floor((x - checkR) / VENDOR_CELL);
+    const maxCX = Math.floor((x + checkR) / VENDOR_CELL);
+    const minCZ = Math.floor((z - checkR) / VENDOR_CELL);
+    const maxCZ = Math.floor((z + checkR) / VENDOR_CELL);
+    for (let cx = minCX; cx <= maxCX; cx++) {
+      for (let cz = minCZ; cz <= maxCZ; cz++) {
+        const bucket = nearbyGrid.get(packCellKey(cx, cz));
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const s = bucket[i];
+          const dx = s.x - x, dz = s.z - z;
+          if (Math.abs(dx) > checkR || Math.abs(dz) > checkR) continue;
+          if (dx * dx + dz * dz < (radius + s.radius) ** 2) {
+            used = pushBlocker(out, used, s.x, s.z, s.radius, s.y, s.y + 2.4);
+          }
+        }
       }
     }
     return used;
@@ -974,6 +1027,15 @@ function collectPedestrianSpots(data: any, roads: any[], places: Map<string, any
   const pavements: any[] = [];
   for (const road of roads) {
     if (road.c > 2) continue;
+    let overlapsCenter = false;
+    for (let ci = 0; ci < centers.length; ci++) {
+      const [cx, cz, rad] = centers[ci];
+      if (road.x1 >= cx - rad && road.x0 <= cx + rad && road.z1 >= cz - rad && road.z0 <= cz + rad) {
+        overlapsCenter = true;
+        break;
+      }
+    }
+    if (!overlapsCenter) continue;
     for (const run of clipRuns(road.pts, (x, z) => centers.some(([cx, cz, rad]) => (x - cx) ** 2 + (z - cz) ** 2 < rad * rad), 8, 30)) {
       pavements.push(roadPath(run, road.c, road.w));
     }
@@ -1072,10 +1134,15 @@ function buildPedestrianParts() {
   };
 }
 
-function buildPedestrians(data: any, group: THREE.Group, pushBlocker: (out: any[], used: number, bx: number, bz: number, br: number, minY: number, maxY: number) => number) {
+function buildPedestrians(
+  data: any,
+  group: THREE.Group,
+  pushBlocker: (out: any[], used: number, bx: number, bz: number, br: number, minY: number, maxY: number) => number,
+  ctx: StreetCtx,
+) {
   const rnd = rng(PED_SEED);
-  const roads = readRoads(data).filter((road: any) => !road.bridge && road.pts.length >= 2);
-  const liveSpots = collectPedestrianSpots(data, roads, placeById(data), landTest(data, { ponds: true }), truongTienFrame(data));
+  const roads = ctx.roads.filter((road: any) => !road.bridge && road.pts.length >= 2);
+  const liveSpots = collectPedestrianSpots(data, roads, ctx.places, ctx.isLand, truongTienFrame(data));
   if (!liveSpots.length) return null;
 
   const totalPeople = quality.low ? 220 : 560;
@@ -1220,8 +1287,8 @@ function buildPedestrians(data: any, group: THREE.Group, pushBlocker: (out: any[
     headDirty[person.headIdx] = true;
 
     // Right vector in world for +Z local side: (sinY / S, 0, cosY / S)
-    const rx = Math.sin(yaw) * PED_SCALE;
-    const rz = Math.cos(yaw) * PED_SCALE;
+    const rx = sinY;
+    const rz = cosY;
     const hipY = py + 0.74 * PED_SCALE;
     const shY = py + 1.29 * PED_SCALE;
 
@@ -1231,7 +1298,7 @@ function buildPedestrians(data: any, group: THREE.Group, pushBlocker: (out: any[
 
       // Leg sagittal swing around local +Z
       const legAng = swing * side;
-      const cL = Math.cos(legAng), sL = Math.sin(legAng);
+      const cL = swing === 0 ? 1 : Math.cos(legAng), sL = swing === 0 ? 0 : Math.sin(legAng);
       const lLat = side * 0.095;
       legArr[idxBase] = cosY * cL; legArr[idxBase + 1] = PED_SCALE * sL; legArr[idxBase + 2] = -sinY * cL; legArr[idxBase + 3] = 0;
       legArr[idxBase + 4] = -cosY * sL; legArr[idxBase + 5] = PED_SCALE * cL; legArr[idxBase + 6] = sinY * sL; legArr[idxBase + 7] = 0;
@@ -1433,7 +1500,12 @@ function buildPedestrians(data: any, group: THREE.Group, pushBlocker: (out: any[
   return { update, getNearby };
 }
 
-function buildTrain(data: any, group: THREE.Group, pushBlocker: (out: any[], used: number, bx: number, bz: number, br: number, minY: number, maxY: number) => number) {
+function buildTrain(
+  data: any,
+  group: THREE.Group,
+  pushBlocker: (out: any[], used: number, bx: number, bz: number, br: number, minY: number, maxY: number) => number,
+  places: Map<string, any>,
+) {
   const railLines: any[] = [];
   for (const rail of data.rails || []) {
     if (!Array.isArray(rail) || !Array.isArray(rail[2]) || rail[2].length < 4 || !rail[0]) continue;
@@ -1450,7 +1522,7 @@ function buildTrain(data: any, group: THREE.Group, pushBlocker: (out: any[], use
   for (let k = 0, acc = 0; k < TRAIN_UNITS_M.length; k++) { unitOffsets.push(acc + TRAIN_UNITS_M[k] / 2); acc += TRAIN_UNITS_M[k] + TRAIN_GAP_M; }
 
   let stationS = -1;
-  const gaHue = placeById(data).get('gahue');
+  const gaHue = places.get('gahue');
   if (gaHue) {
     let bestDist = 300;
     for (let i = 1; i < track.pts.length; i++) {

@@ -24,24 +24,50 @@ const TT_DEFAULT_REACH = 33;
 const TT_RAMP_FOOT_LIFT = 0.08;
 const TT_DECK_CLEARANCE = 0.04;
 
+const alongAccCache = new WeakMap<number[][], Float64Array>();
+
+function getAlongAcc(pts: number[][]) {
+  let acc = alongAccCache.get(pts);
+  if (!acc) {
+    acc = new Float64Array(pts.length);
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      acc[i] = acc[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]);
+    }
+    alongAccCache.set(pts, acc);
+  }
+  return acc;
+}
+
 // Same as `along` in geo/city.js, so lamp posts land exactly where the night glows are.
 export function along(pts, dist) {
-  let acc = 0;
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const ptA = pts[i];
-    const ptB = pts[i + 1];
-    const segLen = Math.hypot(ptB[0] - ptA[0], ptB[1] - ptA[1]);
-    if (acc + segLen >= dist && segLen > 0) {
-      const frac = (dist - acc) / segLen;
-      return {
-        p: [ptA[0] + (ptB[0] - ptA[0]) * frac, ptA[1] + (ptB[1] - ptA[1]) * frac],
-        a: Math.atan2(ptB[1] - ptA[1], ptB[0] - ptA[0]),
-      };
-    }
-    acc += segLen;
+  const n = pts.length;
+  const acc = getAlongAcc(pts);
+  const total = acc[n - 1];
+  if (dist > total || n < 2) {
+    const prevPt = pts[n - 2];
+    const lastPt = pts[n - 1];
+    return { p: lastPt, a: Math.atan2(lastPt[1] - prevPt[1], lastPt[0] - prevPt[0]) };
   }
-  const prevPt = pts[pts.length - 2];
-  const lastPt = pts[pts.length - 1];
+  let lo = 1;
+  let hi = n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (acc[mid] < dist) lo = mid + 1;
+    else hi = mid;
+  }
+  const segLen = acc[lo] - acc[lo - 1];
+  if (segLen > 0) {
+    const ptA = pts[lo - 1];
+    const ptB = pts[lo];
+    const frac = (dist - acc[lo - 1]) / segLen;
+    return {
+      p: [ptA[0] + (ptB[0] - ptA[0]) * frac, ptA[1] + (ptB[1] - ptA[1]) * frac],
+      a: Math.atan2(ptB[1] - ptA[1], ptB[0] - ptA[0]),
+    };
+  }
+  const prevPt = pts[n - 2];
+  const lastPt = pts[n - 1];
   return { p: lastPt, a: Math.atan2(lastPt[1] - prevPt[1], lastPt[0] - prevPt[0]) };
 }
 
@@ -118,12 +144,31 @@ export function mkPath(pts, ya = null, yb = null) {
 
 export function seek(path, arcPos, seg) {
   const acc = path.acc;
-  const count = acc.length;
+  const maxSeg = acc.length - 1;
+  if (maxSeg <= 1) return 1;
   if (seg < 1) seg = 1;
-  else if (seg > count - 1) seg = count - 1;
-  while (seg < count - 1 && acc[seg] < arcPos) seg++;
-  while (seg > 1 && acc[seg - 1] > arcPos) seg--;
-  return seg;
+  else if (seg > maxSeg) seg = maxSeg;
+  if (acc[seg] >= arcPos && acc[seg - 1] <= arcPos) return seg;
+  if (arcPos > acc[seg]) {
+    if (seg < maxSeg && acc[seg + 1] >= arcPos) return seg + 1;
+    let lo = seg + 1;
+    let hi = maxSeg;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (acc[mid] < arcPos) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+  if (seg > 1 && acc[seg - 2] <= arcPos) return seg - 1;
+  let lo = 1;
+  let hi = seg - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (acc[mid] < arcPos) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
 }
 
 // Position at arc length arcPos, pushed `off` metres to the right of the direction of travel along the path.
@@ -167,15 +212,22 @@ export function place(path, arcPos, seg, off, out) {
   return out;
 }
 
+const ENDPOINT_KEY_OFF = 65536;
+const endpointKey = (ix: number, iz: number) => (ix + ENDPOINT_KEY_OFF) * 131072 + (iz + ENDPOINT_KEY_OFF);
+
 function buildEndpointGrid(lines, tol) {
   const cell = (val) => Math.round(val / tol);
-  const grid = new Map();
+  const grid = new Map<number, number[]>();
   lines.forEach((line, lineIdx) => {
     for (let end = 0; end < 2; end++) {
       const pt = end ? line.pts[line.pts.length - 1] : line.pts[0];
-      const key = cell(pt[0]) + ',' + cell(pt[1]);
-      if (!grid.has(key)) grid.set(key, []);
-      grid.get(key).push(lineIdx * 2 + end);
+      const key = endpointKey(cell(pt[0]), cell(pt[1]));
+      let bucket = grid.get(key);
+      if (!bucket) {
+        bucket = [];
+        grid.set(key, bucket);
+      }
+      bucket.push(lineIdx * 2 + end);
     }
   });
   return { grid, cell };
@@ -196,7 +248,7 @@ function findBestContinuation(lines, used, grid, cell, seedIdx, lastLink, tol, c
   const gz = cell(tail[1]);
   for (let ox = -1; ox <= 1; ox++) {
     for (let oz = -1; oz <= 1; oz++) {
-      const bucket = grid.get(gx + ox + ',' + (gz + oz));
+      const bucket = grid.get(endpointKey(gx + ox, gz + oz));
       if (!bucket) continue;
       for (const code of bucket) {
         const candIdx = code >> 1;

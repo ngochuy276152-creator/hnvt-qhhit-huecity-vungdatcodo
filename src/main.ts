@@ -24,14 +24,11 @@ import { createPost } from './env/post.ts';
 import { createMusicController } from './audio/music.ts';
 import { CAMERA_MIN_DISTANCE_M, createCamera } from './camera/controls.ts';
 import { createWorldCollision } from './camera/collision.ts';
-import { createExploreMode } from './camera/explore.ts';
-import { createXRMode } from './camera/xr.ts';
 import { createLabels } from './ui/labels.ts';
 import { createUI } from './ui/ui.ts';
 import { createShare } from './ui/share.ts';
-import { createCapture, type CapturePreset } from './ui/capture.ts';
+import type { CapturePreset, createCapture } from './ui/capture.ts';
 import { VIEWS } from './ui/content.ts';
-import { createFallback } from './ui/fallback.ts';
 
 import { consumeEarlyFetch, fetchDataJSON, fetchHueData, nextMacrotask, streamRemainingTiles } from './app/data-loader.ts';
 import { bindCanvasInteractions } from './app/interactions.ts';
@@ -99,9 +96,13 @@ async function main() {
   let mood: any;
   let labels: any;
   let explorer: any = null;
+  let explorerPromise: Promise<any> | null = null;
+  let xr: any = null;
   let data: any;
   let sharing: any;
   let captureCtrl: ReturnType<typeof createCapture> | null = null;
+  let captureInitPromise: Promise<void> | null = null;
+  let maxCaptureDimCache = 0;
   let isCapturing = false;
   let pendingResize = RESIZE_NONE;
   let viewportW = innerWidth;
@@ -112,6 +113,52 @@ async function main() {
   let gfxCfg: GraphicsConfig = loadSavedGraphicsConfig();
   let applyGraphics: (next: Partial<GraphicsConfig>, save?: boolean) => void = () => {};
   const music = createMusicController();
+
+  const getFallback = async () => {
+    if (!fallback) {
+      const { createFallback } = await import('./ui/fallback.ts');
+      fallback = createFallback({
+        ui,
+        index,
+        tryRenderer: () => createRenderer(canvas),
+        onPick: (id: string) => pick(id, true),
+      });
+    }
+    return fallback;
+  };
+
+  function previewCaptureSize(preset: CapturePreset): { width: number; height: number } | null {
+    if (!renderer) return null;
+    if (!maxCaptureDimCache) {
+      const gl = renderer.getContext();
+      const maxTex = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)) || 3840;
+      const maxRb = Number(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)) || 3840;
+      const maxVp = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array | number[] | null;
+      const maxVpDim = maxVp ? Math.min(maxVp[0], maxVp[1]) : 3840;
+      maxCaptureDimCache = Math.max(2, Math.min(maxTex, maxRb, maxVpDim, quality.low ? 3840 : 5120));
+    }
+    const safeW = Math.max(1, innerWidth);
+    const safeH = Math.max(1, innerHeight);
+    const safeDpr = Math.max(1, devicePixelRatio || 1);
+    let width: number;
+    let height: number;
+    if (preset === '4k') {
+      const scale = 3840 / Math.max(safeW, safeH);
+      width = Math.round(safeW * scale);
+      height = Math.round(safeH * scale);
+    } else {
+      const mult = preset === '2x' ? 2 : 1;
+      width = Math.round(safeW * safeDpr * mult);
+      height = Math.round(safeH * safeDpr * mult);
+    }
+    const longest = Math.max(width, height);
+    if (longest > maxCaptureDimCache) {
+      const clampScale = maxCaptureDimCache / longest;
+      width = Math.round(width * clampScale);
+      height = Math.round(height * clampScale);
+    }
+    return { width: Math.max(2, width), height: Math.max(2, height) };
+  }
 
   const whenReady = (fn: (...args: any[]) => any) => (...args: any[]) => (rig ? fn(...args) : undefined);
   const syncCard = (id: string | null = null) => {
@@ -124,13 +171,47 @@ async function main() {
     ui.setLabels(labelsOn);
   };
 
+  async function ensureCaptureController() {
+    if (captureCtrl) return captureCtrl;
+    if (!captureInitPromise) {
+      captureInitPromise = import('./ui/capture.ts').then(({ createCapture: makeCapture }) => {
+        captureCtrl = makeCapture({
+          renderer: renderer!,
+          scene,
+          camera,
+          post,
+          water,
+          shadows,
+          lowQuality: quality.low,
+          getUsePost: () => usePost,
+          setUsePost: (on) => { usePost = on; },
+          syncGlow,
+          updateShadow,
+          restoreLiveView: () => {
+            resizeBuffers();
+            syncGlow();
+            draw();
+          },
+          getPlaceId: () => ui.cardId || null,
+          onBusy: (busy) => {
+            isCapturing = busy;
+            ui.setCapturing(busy);
+          },
+        });
+      });
+    }
+    await captureInitPromise;
+    return captureCtrl;
+  }
+
   async function runCapture(preset?: CapturePreset) {
-    if (!captureCtrl || captureCtrl.busy) return null;
+    const ctrl = await ensureCaptureController();
+    if (!ctrl || ctrl.busy) return null;
     ui.closeCaptureMenu();
     ui.hint(ui.T.capturing, 0);
     await nextMacrotask(); // Let the button state and toast paint before synchronous high-res draw.
     try {
-      const result = await captureCtrl.capture(preset ?? (ui.capturePreset as CapturePreset));
+      const result = await ctrl.capture(preset ?? (ui.capturePreset as CapturePreset));
       if (result) {
         ui.hint(
           ui.T.captured.replace('{w}', String(result.width)).replace('{h}', String(result.height)),
@@ -220,22 +301,19 @@ async function main() {
       ui.showIntro();
     },
     capture: whenReady((preset?: CapturePreset) => runCapture(preset)),
-    captureSize: (preset: CapturePreset) => captureCtrl?.sizeFor(preset) ?? null,
+    captureSize: (preset: CapturePreset) => previewCaptureSize(preset),
     share: (id: string | null) => sharing?.share(id),
     onApplyText: () => explorer?.syncText?.(),
   });
   performance.mark('hue:search-ready');
 
-  fallback = createFallback({
-    ui,
-    index,
-    tryRenderer: () => createRenderer(canvas),
-    onPick: (id: string) => pick(id, true),
-  });
   ui.loaderProgress(LOADER_PROGRESS.indexReady);
 
-  // If WebGL failed on boot, stay in the 2D fallback/recovery UI until user recovers.
-  if (!renderer) renderer = await fallback.recover();
+  // If WebGL failed on boot, lazily load the 2D fallback/recovery UI until user recovers.
+  if (!renderer) {
+    const fb = await getFallback();
+    renderer = await fb.recover();
+  }
   data = await (geometryPromise || fetchHueData());
   performance.mark('hue:geometry-loaded');
   ui.loaderProgress(LOADER_PROGRESS.geometryLoaded);
@@ -382,40 +460,67 @@ async function main() {
   labels = createLabels(document.getElementById('labels')!, index, camera, (id: string) => pick(id, true), data.streetLabels);
 
   let lookBeforeExplore: number | null = null;
-  explorer = createExploreMode({
-    camera, controls, canvas, places: index.places, bounds: cameraBounds, scene,
-    bridge: data.truongtien, nguyenhoang: data.nguyenhoang, bridges: data.bridges,
-    map: index.map, roads: data.roads,
-    buildings: data.bld, infill: data.infill, trees: data.trees, walls: data.wall, innerWalls: data.iwalls,
-    land: data.land, gates: data.gates, special: data.special, imperial: data.imperial,
-    traffic, street, collision,
-    getNightGlow: () => mood.cur.glow,
-    getRain: () => mood.state.rain,
-    onChange: ({ type, place }: { type: string; place?: any }) => {
-      if (type === 'discover' && place) labels.markVisited(place.id);
-      if (type === 'start') {
-        rig.cancelFly();
-        rig.leaveOpening();
-        lookBeforeExplore = look;
-        if (look) setLook(false);
-        usePost = false;
-        water.mesh.userData.setReflection?.(false);
-        shadows.setNearEnabled?.(false);
-        quality.pixelRatio = Math.min(quality.pixelRatio, 1);
-        pendingResize = Math.max(pendingResize, RESIZE_BUFFERS);
-      } else if (type === 'stop' && lookBeforeExplore !== null) {
-        setLook(lookBeforeExplore);
-        lookBeforeExplore = null;
-        usePost = !!post;
-        applyGraphics(gfxCfg, false);
-        pendingResize = Math.max(pendingResize, RESIZE_BUFFERS);
-      }
-    },
+  let exploreDataRefs: {
+    roads: any;
+    bridges: any;
+    land: any;
+    wall: any;
+  } | null = {
+    roads: data.roads,
+    bridges: data.bridges,
+    land: data.land,
+    wall: data.wall,
+  };
+
+  function ensureExplorer(): Promise<any> {
+    if (explorer) return Promise.resolve(explorer);
+    if (!explorerPromise) {
+      explorerPromise = import('./camera/explore.ts').then(({ createExploreMode }) => {
+        const refs = exploreDataRefs;
+        exploreDataRefs = null;
+        explorer = createExploreMode({
+          camera, controls, canvas, places: index.places, bounds: cameraBounds, scene,
+          bridge: data.truongtien, nguyenhoang: data.nguyenhoang, bridges: refs?.bridges ?? null,
+          map: index.map, roads: refs?.roads ?? null,
+          buildings: null, infill: null, trees: null, walls: refs?.wall ?? null, innerWalls: null,
+          land: refs?.land ?? null,
+          traffic, street, collision,
+          getNightGlow: () => mood.cur.glow,
+          getRain: () => mood.state.rain,
+          onChange: ({ type, place }: { type: string; place?: any }) => {
+            if (type === 'discover' && place) labels.markVisited(place.id);
+            if (type === 'start') {
+              rig.cancelFly();
+              rig.leaveOpening();
+              lookBeforeExplore = look;
+              if (look) setLook(false);
+              usePost = false;
+              water.mesh.userData.setReflection?.(false);
+              shadows.setNearEnabled?.(false);
+              quality.pixelRatio = Math.min(quality.pixelRatio, 1);
+              pendingResize = Math.max(pendingResize, RESIZE_BUFFERS);
+            } else if (type === 'stop' && lookBeforeExplore !== null) {
+              setLook(lookBeforeExplore);
+              lookBeforeExplore = null;
+              usePost = !!post;
+              applyGraphics(gfxCfg, false);
+              pendingResize = Math.max(pendingResize, RESIZE_BUFFERS);
+            }
+          },
+        });
+        if (window.__hue) window.__hue.explorer = explorer;
+        return explorer;
+      });
+    }
+    return explorerPromise;
+  }
+
+  document.getElementById('btn-explore')?.addEventListener('click', () => {
+    if (explorer) return;
+    void ensureExplorer().then((exp) => exp?.start?.());
   });
 
-  const xr = createXRMode({ renderer, scene, camera, controls, explorer, bounds: cameraBounds, ui });
-
-  // Drop raw city coordinate arrays from JS heap now that builders and labels have consumed them.
+  // Drop raw city coordinate arrays from JS heap now that static builders have consumed them.
   if (!KEEP_GEOMETRY) {
     for (const k of [
       'terrain', 'roads', 'medians', 'rails', 'bld', 'infill', 'trees', 'green',
@@ -524,7 +629,7 @@ async function main() {
 
   function updateShadow() {
     const isVR = renderer!.xr.isPresenting;
-    if (isVR) {
+    if (isVR && xr) {
       shadowFocus.copy(xr.dolly.position);
       shadowFocus.y = LAND_Y + rise(shadowFocus.x, shadowFocus.z);
       shadows.update(shadowFocus, mood.sunDir, SHADOW_EXTENT.minM);
@@ -552,30 +657,6 @@ async function main() {
     glow: mood.cur.glow,
   });
 
-  captureCtrl = createCapture({
-    renderer,
-    scene,
-    camera,
-    post,
-    water,
-    shadows,
-    lowQuality: quality.low,
-    getUsePost: () => usePost,
-    setUsePost: (on) => { usePost = on; },
-    syncGlow,
-    updateShadow,
-    restoreLiveView: () => {
-      resizeBuffers();
-      syncGlow();
-      draw();
-    },
-    getPlaceId: () => ui.cardId || null,
-    onBusy: (busy) => {
-      isCapturing = busy;
-      ui.setCapturing(busy);
-    },
-  });
-
   function step(dt: number) {
     const isVR = renderer!.xr.isPresenting;
     if (pendingResize && !isVR) {
@@ -588,10 +669,10 @@ async function main() {
     elapsedTime += dt;
     rig.update(dt, !explorer?.active && !isVR);
     explorer?.update(dt);
-    xr.update(dt);
+    xr?.update(dt);
     mood.update(dt, elapsedTime);
 
-    const camRefPos = isVR ? xr.dolly.position : camera.position;
+    const camRefPos = (isVR && xr) ? xr.dolly.position : camera.position;
     const cameraAltitude = Math.max(0, camRefPos.y - LAND_Y);
     if (scene.fog && 'density' in scene.fog && cameraAltitude > HIGH_ALT_FOG.startM) {
       const fade = THREE.MathUtils.smoothstep(cameraAltitude, HIGH_ALT_FOG.startM, HIGH_ALT_FOG.endM);
@@ -612,7 +693,7 @@ async function main() {
     street.update(dt, elapsedTime, camRefPos, playerState, collision);
     heroes.update(camRefPos);
     kitDetails?.update();
-    updateDetail(isVR ? xr.dolly : camera, adaptive.detailReach);
+    updateDetail((isVR && xr) ? xr.dolly : camera, adaptive.detailReach);
     updateShadow();
 
     if (camera.far !== lastSkyFar) {
@@ -701,7 +782,7 @@ async function main() {
     rig.setIntroOrbit(false);
     music.unlockAndPlay();
     if (enterExplore) {
-      explorer?.start?.();
+      void ensureExplorer().then((exp) => exp?.start?.());
     } else {
       rig.startDrift();
       if (!rig.touched) ui.firstHint();
@@ -731,8 +812,8 @@ async function main() {
   }
 
   const tiles = Promise.all([
-    streamRemainingTiles({ data, world, leafMats, shadows, sun, collision: explorer, syncLeafLook: () => setLook(look) }),
-    buildDeferredPlaces(data, dynamic, replicas, (meshes) => explorer?.addObjects(meshes)).then((meshes) => {
+    streamRemainingTiles({ data, world, leafMats, shadows, sun, collision, syncLeafLook: () => setLook(look) }),
+    buildDeferredPlaces(data, dynamic, replicas, (meshes) => collision.addObjects(meshes)).then((meshes) => {
       if (!KEEP_GEOMETRY) { delete data.sites; delete data.gates; }
       if (meshes.length) {
         if (shadows.invalidate) shadows.invalidate();
@@ -741,13 +822,39 @@ async function main() {
     }),
   ]);
 
+  // Preload interactive explore & WebXR subsystems quietly in the background after first paint.
+  if (!isStill) {
+    setTimeout(() => {
+      void ensureExplorer().then((exp) => {
+        if ('xr' in navigator) {
+          void import('./camera/xr.ts').then(({ createXRMode }) => {
+            xr = createXRMode({
+              renderer: renderer!,
+              scene,
+              camera,
+              controls,
+              explorer: exp,
+              bounds: cameraBounds,
+              ui,
+            });
+            if (window.__hue) window.__hue.xr = xr;
+          });
+        }
+      });
+    }, 350);
+  }
+
   window.__hue = {
     rig, mood, data, scene, renderer, world, bridge, explorer, pick, step, post, labels, THREE, setLook, shadows, sharing, tiles, heroes, xr,
-    capture: (preset?: CapturePreset, opts?: { download?: boolean }) => captureCtrl?.capture(preset, opts),
+    capture: async (preset?: CapturePreset, opts?: { download?: boolean }) => {
+      const ctrl = await ensureCaptureController();
+      return ctrl?.capture(preset, opts);
+    },
   };
 }
 
-main().catch((err) => {
+main().catch(async (err) => {
   console.error(err);
-  (fallback || createFallback({ ui, index: ui && index })).fail(err);
+  const fb = fallback || await import('./ui/fallback.ts').then((m) => m.createFallback({ ui, index: ui && index }));
+  fb.fail(err);
 });

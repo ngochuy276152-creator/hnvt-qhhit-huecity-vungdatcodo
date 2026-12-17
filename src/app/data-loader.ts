@@ -1,12 +1,13 @@
-import { decodeTileBin, hydrateHueData } from '../geo/codec.ts';
+import { decodeHueBin, decodeTileBin, hydrateHueData } from '../geo/codec.ts';
 import { releaseAfterUpload } from '../geo/release.ts';
 
 /**
- * Progressive data fetching, Cache API storage, and macrotask scheduling.
+ * Progressive data fetching, Cache API storage, Web Worker decoding, and macrotask scheduling.
  *
  * Startup loads the lightweight place index (`places.json`) first so search and
  * place cards become responsive immediately, then streams the main city geometry
- * (`hue.json` + `hue.bin`) and outer detail tiles nearest-first.
+ * (`hue.json` + `hue.bin`) and outer detail tiles nearest-first while keeping
+ * gzip decompression and binary delta decoding off the main thread.
  */
 
 const TILE_PREFETCH_CONCURRENCY = 6;
@@ -35,6 +36,62 @@ export function nextMacrotask(): Promise<void> {
   return new Promise<void>((resolve) => {
     resolveMacrotask = resolve;
     macrotaskChannel.port2.postMessage(0);
+  });
+}
+
+let dataWorker: Worker | null = null;
+let workerFailed = false;
+let workerSeq = 1;
+const workerPending = new Map<number, { resolve: (val: any) => void; reject: (err: unknown) => void }>();
+
+function getDataWorker(): Worker | null {
+  if (workerFailed || typeof Worker === 'undefined' || typeof DecompressionStream === 'undefined') return null;
+  if (!dataWorker) {
+    try {
+      dataWorker = new Worker(new URL('./data-worker.ts', import.meta.url), { type: 'module' });
+      dataWorker.onmessage = (event: MessageEvent<{ id: number; ok: boolean; result?: any; error?: string }>) => {
+        const entry = workerPending.get(event.data.id);
+        if (!entry) return;
+        workerPending.delete(event.data.id);
+        if (event.data.ok) entry.resolve(event.data.result);
+        else entry.reject(new Error(event.data.error || 'Worker decode failed'));
+      };
+      dataWorker.onerror = (err) => {
+        workerFailed = true;
+        for (const entry of workerPending.values()) entry.reject(err);
+        workerPending.clear();
+        dataWorker?.terminate();
+        dataWorker = null;
+      };
+    } catch {
+      workerFailed = true;
+      return null;
+    }
+  }
+  return dataWorker;
+}
+
+function terminateDataWorker() {
+  if (!dataWorker) return;
+  for (const entry of workerPending.values()) entry.reject(new Error('Worker terminated'));
+  workerPending.clear();
+  dataWorker.terminate();
+  dataWorker = null;
+}
+
+function runInWorker<T>(
+  kind: 'hueBin' | 'tileBin',
+  name: string,
+  gzBuf?: ArrayBuffer,
+): Promise<T> {
+  const worker = getDataWorker();
+  if (!worker) return Promise.reject(new Error('Worker unavailable'));
+  const url = new URL(`${import.meta.env.BASE_URL}data/${name}`, location.href).href;
+  const id = workerSeq++;
+  return new Promise<T>((resolve, reject) => {
+    workerPending.set(id, { resolve, reject });
+    const transfers: Transferable[] = gzBuf ? [gzBuf] : [];
+    worker.postMessage({ id, kind, url, cacheName: DATA_CACHE_NAME, gzBuf }, transfers);
   });
 }
 
@@ -97,20 +154,69 @@ export async function fetchDataBin(name: string, prestarted?: Promise<Response |
   return new Response(res.body!.pipeThrough(ds)).arrayBuffer();
 }
 
-/** Load `hue.json` together with its companion `hue.bin` typed arrays and hydrate them in place. */
+async function fetchDecodedHueBin(prestarted?: Promise<Response | null> | null) {
+  const worker = getDataWorker();
+  if (worker) {
+    try {
+      const res = await fetchCachedResponse('hue.bin', prestarted);
+      const gzBuf = await res.arrayBuffer();
+      return await runInWorker<any>('hueBin', 'hue.bin', gzBuf);
+    } catch {
+      // Fallback to main thread if worker decode failed
+    }
+  }
+  const binBuf = await fetchDataBin('hue.bin', prestarted).catch(() => null);
+  return binBuf ? decodeHueBin(binBuf) : null;
+}
+
+function applyDecodedHueBin(data: any, dec: any) {
+  if (data.terrain) {
+    data.terrain.h = dec.h;
+    if (dec.cover) data.terrain.cover = dec.cover;
+  }
+  data.trees = dec.trees;
+  data.infill = dec.infill;
+  if (dec.land) data.land = dec.land;
+  if (dec.ponds) data.ponds = dec.ponds;
+  if (dec.green) data.green = dec.green;
+  if (dec.roads) data.roads = dec.roads;
+  if (dec.medians) data.medians = dec.medians;
+  if (dec.bld) data.bld = dec.bld;
+  if (dec.streetLabels) data.streetLabels = dec.streetLabels;
+  if (dec.precomputed) data.precomputed = dec.precomputed;
+  return data;
+}
+
+/** Load `hue.json` together with its companion `hue.bin` typed arrays and hydrate them off the main thread. */
 export async function fetchHueData() {
-  const [json, binBuf] = await Promise.all([
+  const [json, dec] = await Promise.all([
     fetchDataJSON('hue.json', consumeEarlyFetch('hueJson')),
-    fetchDataBin('hue.bin', consumeEarlyFetch('hueBin')).catch(() => null),
+    fetchDecodedHueBin(consumeEarlyFetch('hueBin')).catch(() => null),
   ]);
-  if (json.meta?.bin && binBuf) hydrateHueData(json, binBuf);
+  if (json.meta?.bin && dec) {
+    if (dec instanceof ArrayBuffer) hydrateHueData(json, dec);
+    else applyDecodedHueBin(json, dec);
+  }
   return json;
+}
+
+async function fetchDecodedTileBin(file: string) {
+  const worker = getDataWorker();
+  if (worker) {
+    try {
+      return await runInWorker<ReturnType<typeof decodeTileBin>>('tileBin', file);
+    } catch {
+      // Fallback to main-thread fetch & decode
+    }
+  }
+  const buf = await fetchDataBin(file);
+  return decodeTileBin(buf);
 }
 
 /**
  * Stream outer detail tiles (`data.meta.tiles`) after the first frame is visible.
- * Tiles are prefetched with bounded concurrency and planted within a 6 ms frame budget
- * so panning and orbiting remain smooth.
+ * Tiles are prefetched and decoded in the Web Worker with bounded concurrency and
+ * planted within a 6 ms frame budget so panning and orbiting remain smooth.
  */
 export async function streamRemainingTiles(opts: {
   data: any;
@@ -125,7 +231,7 @@ export async function streamRemainingTiles(opts: {
   const tileList = data.meta.tiles || [];
   const fetchTile = (tile: { f: string }) => (
     tile.f.endsWith('.bin')
-      ? fetchDataBin(tile.f).then(decodeTileBin)
+      ? fetchDecodedTileBin(tile.f)
       : fetchDataJSON(tile.f)
   ).catch((err) => {
     console.warn('[hue] tile not loaded', tile.f, err);
@@ -150,9 +256,12 @@ export async function streamRemainingTiles(opts: {
   for (let i = 0; i < tileList.length; i++) {
     currentPlantIdx = i;
     pumpPrefetch();
+    const beforeWait = performance.now();
     const body = await inflight[i];
     inflight[i] = null;
     if (!body) continue;
+    // Do not count network/decode await time toward the synchronous planting slice budget.
+    if (performance.now() - beforeWait > 2) sliceStartMs = performance.now();
 
     if (performance.now() - sliceStartMs > TILE_FRAME_BUDGET_MS) {
       await nextMacrotask();
@@ -161,6 +270,10 @@ export async function streamRemainingTiles(opts: {
 
     const meshes = world.addTile(body);
     await collision?.addTile(body);
+    if (performance.now() - sliceStartMs > TILE_FRAME_BUDGET_MS) {
+      await nextMacrotask();
+      sliceStartMs = performance.now();
+    }
 
     for (let m = 0; m < meshes.length; m++) {
       const mesh = meshes[m];
@@ -182,6 +295,7 @@ export async function streamRemainingTiles(opts: {
     dispatchEvent(new CustomEvent('hue:scene-changed', { detail: { meshes } }));
   }
 
+  terminateDataWorker();
   performance.mark('hue:tiles-loaded');
   setTimeout(pruneStaleDataCaches, STALE_CACHE_PRUNE_DELAY_MS);
 }

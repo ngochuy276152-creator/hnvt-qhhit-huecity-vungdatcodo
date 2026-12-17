@@ -156,10 +156,19 @@ function bindSearchEvents(opts: {
 }): void {
   const { box, input, clearBtn, toggleBtn, panel, kindsBar, resultsEl, aboutDialog, getState, setFilter, setOpen, setActiveRow, chooseRow, clearShown, queryText, render } = opts;
 
+  let searchDebounceTimer = 0;
+  const flushRender = () => {
+    if (searchDebounceTimer) {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = 0;
+    }
+    render();
+  };
+
   FILTERS.forEach((_, idx) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.addEventListener('click', () => { setFilter(idx); render(); });
+    btn.addEventListener('click', () => { setFilter(idx); flushRender(); });
     kindsBar.append(btn);
   });
 
@@ -168,9 +177,27 @@ function bindSearchEvents(opts: {
     const { shownName } = getState();
     if (shownName !== null && input.value === shownName) input.select();
   });
-  input.addEventListener('input', () => { if (getState().isOpen) render(); else setOpen(true); });
+  input.addEventListener('input', () => {
+    if (!getState().isOpen) {
+      if (searchDebounceTimer) { clearTimeout(searchDebounceTimer); searchDebounceTimer = 0; }
+      setOpen(true);
+      return;
+    }
+    if (!queryText()) {
+      flushRender();
+      return;
+    }
+    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = window.setTimeout(() => {
+      searchDebounceTimer = 0;
+      render();
+    }, 75);
+  });
   input.addEventListener('keydown', (event) => {
     if (event.isComposing || event.keyCode === IME_COMPOSING_KEYCODE) return;
+    if (searchDebounceTimer && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter')) {
+      flushRender();
+    }
     const { isOpen, activeRowIdx, rows } = getState();
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
@@ -209,7 +236,7 @@ function bindSearchEvents(opts: {
     clearShown();
     input.focus();
     setOpen(true);
-    render();
+    flushRender();
   });
   document.addEventListener('pointerdown', (event) => {
     if (getState().isOpen && !box.contains(event.target as Node)) setOpen(false);
@@ -388,6 +415,20 @@ export function createSearch(ctx: SearchContext) {
     queryText, render,
   });
 
+  let isShortPlaceholder = innerWidth < SHORT_PLACEHOLDER_BREAKPOINT_PX;
+  let searchResizeRaf = 0;
+  addEventListener('resize', () => {
+    if (searchResizeRaf) return;
+    searchResizeRaf = requestAnimationFrame(() => {
+      searchResizeRaf = 0;
+      const nextShort = innerWidth < SHORT_PLACEHOLDER_BREAKPOINT_PX;
+      if (nextShort !== isShortPlaceholder) {
+        isShortPlaceholder = nextShort;
+        input.placeholder = isShortPlaceholder ? ctx.T().searchShort : ctx.T().search;
+      }
+    });
+  });
+
   return {
     setShown(place: any) {
       const prevShown = shownName;
@@ -400,7 +441,7 @@ export function createSearch(ctx: SearchContext) {
     close() { setOpen(false); },
     refresh(currentPlace: any) {
       const strings = ctx.T();
-      input.placeholder = innerWidth < SHORT_PLACEHOLDER_BREAKPOINT_PX ? strings.searchShort : strings.search;
+      input.placeholder = isShortPlaceholder ? strings.searchShort : strings.search;
       input.setAttribute('aria-label', strings.search);
       clearBtn.title = strings.clear;
       clearBtn.setAttribute('aria-label', strings.clear);

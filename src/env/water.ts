@@ -88,6 +88,7 @@ function createRiverMesh(geo: THREE.PlaneGeometry, shader: ReturnType<typeof cre
     reflector.material.uniforms.uReflPx.value.set(1 / rw, 1 / rh);
     hasFrame = false;
   };
+  let lastNightRedrawMs = 0;
   reflector.onBeforeRender = function (...args: any[]) {
     if (!enabled) return;
     const cam = args[2];
@@ -105,6 +106,8 @@ function createRiverMesh(geo: THREE.PlaneGeometry, shader: ReturnType<typeof cre
       || camProjChanged;
     const isNight = reflector.material.uniforms.uGlow.value > REFLECT_CFG.nightGlowThreshold;
     if (!hasMoved && !isNight) return;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (!hasMoved && isNight && nowMs - lastNightRedrawMs < 140) return;
     mirrorTick++;
     if (hasFrame && !camProjChanged && posSq < REFLECT_CFG.smoothPosSqThreshold && quatDot > REFLECT_CFG.smoothQuatDotThreshold && (mirrorTick & 1) !== 0) {
       return;
@@ -115,6 +118,7 @@ function createRiverMesh(geo: THREE.PlaneGeometry, shader: ReturnType<typeof cre
     lastNear = cam.near ?? 0;
     lastAspect = cam.aspect ?? 0;
     hasFrame = true;
+    lastNightRedrawMs = nowMs;
     reflector.getReflectionCamera(cam).layers.set(0);
     renderMirror.apply(this, args);
   };
@@ -258,6 +262,14 @@ function buildFlow(data: any, bounds: number[], step = FLOW_CFG.defaultStepM) {
   const tanZ = new Float32Array(cellCount);
   const weights = new Float32Array(cellCount);
   const prefilterDistSq = (FLOW_CFG.bandFadeEndM + FLOW_CFG.coarsePrefilterMarginM) ** 2;
+  const coarseBounds = new Float32Array((coarse.length - 1) * 4);
+  for (let k = 0; k + 1 < coarse.length; k++) {
+    const a = coarse[k], b = coarse[k + 1];
+    coarseBounds[k * 4] = Math.min(a[0], b[0]);
+    coarseBounds[k * 4 + 1] = Math.max(a[0], b[0]);
+    coarseBounds[k * 4 + 2] = Math.min(a[1], b[1]);
+    coarseBounds[k * 4 + 3] = Math.max(a[1], b[1]);
+  }
   const fineBounds = new Float32Array((points.length - 1) * 4);
   for (let k = 0; k + 1 < points.length; k++) {
     const a = points[k], b = points[k + 1];
@@ -273,6 +285,10 @@ function buildFlow(data: any, bounds: number[], step = FLOW_CFG.defaultStepM) {
       const z = bounds[1] + (j + 0.5) * step;
       let nearSq = Infinity;
       for (let k = 0; k + 1 < coarse.length; k++) {
+        const cIdx = k * 4;
+        const dxB = x < coarseBounds[cIdx] ? coarseBounds[cIdx] - x : x > coarseBounds[cIdx + 1] ? x - coarseBounds[cIdx + 1] : 0;
+        const dzB = z < coarseBounds[cIdx + 2] ? coarseBounds[cIdx + 2] - z : z > coarseBounds[cIdx + 3] ? z - coarseBounds[cIdx + 3] : 0;
+        if (dxB * dxB + dzB * dzB >= nearSq) continue;
         const dSq = pointToSegDistSq(x, z, coarse[k], coarse[k + 1])[0];
         if (dSq < nearSq) nearSq = dSq;
       }

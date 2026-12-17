@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { hex, shade, chunked, rand, pick } from './buf.ts';
-import { cityMaterial, enc, foliageDepthMaterial } from './materials.ts';
+import { hex, chunked, rand, pick } from './buf.ts';
+import { cityMaterial, foliageDepthMaterial } from './materials.ts';
 import { rise } from './terrain.ts';
 import { LAND_Y, quality } from '../config.ts';
 import { lodAdd } from './lod.ts';
@@ -455,11 +455,18 @@ export function treePlanter(data: any, group: THREE.Group, off: any = null, lift
     }
 
     for (const chunk of chunked(items)) {
+      const bySpecies: Record<string, any[]> = {
+        spreading: [], upright: [], flamboyant: [], willow: [], pine: [], palm: [], banyan: [],
+      };
+      for (let k = 0; k < chunk.length; k++) {
+        bySpecies[chunk[k].type].push(chunk[k]);
+      }
       for (const species of TREE_TYPES) {
-        const groupItems = chunk.filter((item: any) => item.type === species);
+        const groupItems = bySpecies[species];
         if (!groupItems.length) continue;
         const mesh = new THREE.InstancedMesh(geos[species], mat, groupItems.length);
-        groupItems.forEach(({ i, x, z, sc, kind, lean }: any, instIdx: number) => {
+        for (let instIdx = 0; instIdx < groupItems.length; instIdx++) {
+          const { i, x, z, sc, kind, lean } = groupItems[instIdx];
           const baseRadius = 3.3 * sc * (0.75 + rand(i, 41) * 0.5);
           const heightScale = species === 'palm' ? 1.45 : species === 'pine' ? 1.42 : species === 'flamboyant' ? 0.82 : species === 'willow' ? 1.05 : species === 'banyan' ? 0.85 : 1;
           const height = baseRadius * (0.95 + rand(i, 42) * 0.45) * heightScale;
@@ -482,8 +489,10 @@ export function treePlanter(data: any, group: THREE.Group, off: any = null, lift
             if (blossomRoll < 0.035 && !inHills(x, z)) col = pick(PALETTE.lilac, i, 68);
             else if (blossomRoll < 0.065 && inCitadel(x, z)) col = pick(PALETTE.mai, i, 69);
           }
-          mesh.setColorAt(instIdx, enc(shade(col, 0.86 + rand(i, 47) * 0.28), colorTmp));
-        });
+          const shadeF = 0.86 + rand(i, 47) * 0.28;
+          colorTmp.setRGB(Math.sqrt(col[0] * shadeF), Math.sqrt(col[1] * shadeF), Math.sqrt(col[2] * shadeF), THREE.LinearSRGBColorSpace);
+          mesh.setColorAt(instIdx, colorTmp);
+        }
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         mesh.customDepthMaterial = depthMat;

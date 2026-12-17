@@ -67,6 +67,8 @@ type BuilderKind =
   | 'avd_civic'
   | 'music_academy'
   | 'tu_hieu_hall'
+  | 'market_hall'
+  | 'museum_pavilion'
   | 'glass_tower';
 
 interface CentralSpec {
@@ -88,6 +90,8 @@ const CENTRAL_SPECS: CentralSpec[] = [
   { id: 'buu_dien_hue', cx: 154.1, cz: 447.1, kind: 'post_office' },
   { id: 'hoc_lieu_hue', cx: -115.3, cz: 500.4, kind: 'learning_center' },
   { id: 'ubnd_tp_hue', cx: -386.4, cz: 769.5, kind: 'city_hall' },
+  { id: 'ubnd_rear_west', cx: -385.0, cz: 835.3, kind: 'heritage_mansion', h: 11.0, variant: 0 },
+  { id: 'ubnd_rear_east', cx: -358.0, cz: 799.1, kind: 'heritage_mansion', h: 13.5, variant: 0 },
   { id: 'nha_van_hoa_hue', cx: -364.4, cz: -35.5, kind: 'cultural_hall' },
   { id: 'muong_thanh_hue', cx: 496.5, cz: -60.3, kind: 'muong_thanh' },
   { id: 'century_riverside', cx: 509.8, cz: -204.8, kind: 'century_riverside' },
@@ -104,8 +108,18 @@ const CENTRAL_SPECS: CentralSpec[] = [
   { id: 'bvtw_block_5', cx: -112.0, cz: 774.4, kind: 'hospital_modern', h: 27, variant: 0 },
   { id: 'bvtw_block_6', cx: -133.9, cz: 845.8, kind: 'hospital_modern', h: 21.5, variant: 0 },
   { id: 'bvtw_block_7', cx: -244.2, cz: 783.5, kind: 'hospital_modern', h: 21.5, variant: 0 },
-  { id: 'bvtw_ward_east', cx: -243.4, cz: 653.1, kind: 'hospital_colonial', h: 16.5 },
+  { id: 'bvtw_ward_east', cx: -243.4, cz: 653.1, kind: 'hospital_modern', h: 16.5, variant: 4 },
   { id: 'bvtw_ward_historic', cx: -258.7, cz: 697.3, kind: 'hospital_colonial', h: 10 },
+  { id: 'bvtw_clinic_curved', cx: -199.7, cz: 608.4, kind: 'hospital_modern', h: 18, variant: 1 },
+  { id: 'bvtw_ward_center', cx: -203.5, cz: 755.5, kind: 'hospital_modern', h: 13, variant: 0 },
+  { id: 'bvtw_hall_low', cx: -198.6, cz: 676.5, kind: 'hospital_modern', h: 5.5, variant: 0 },
+  { id: 'bvtw_ward_east_tower', cx: -51.0, cz: 753.9, kind: 'hospital_modern', h: 24.5, variant: 2 },
+  { id: 'bvtw_ward_9', cx: -155.7, cz: 712.9, kind: 'hospital_modern', h: 9.5, variant: 0 },
+  { id: 'bvtw_ward_10', cx: -68.6, cz: 773.0, kind: 'hospital_modern', h: 11.5, variant: 0 },
+  { id: 'bvtw_ward_north', cx: -128.0, cz: 591.3, kind: 'hospital_modern', h: 10.5, variant: 0 },
+  { id: 'bvtw_ward_south', cx: -155.3, cz: 869.3, kind: 'hospital_modern', h: 9.0, variant: 0 },
+  { id: 'bvtw_core_west', cx: -269.7, cz: 671.5, kind: 'hospital_modern', h: 16.5, variant: 0 },
+  { id: 'bvtw_annex_ne', cx: -84.6, cz: 675.3, kind: 'hospital_modern', h: 11.0, variant: 0 },
 
   // Commercial / Civic / Cultural / Academic anchors (Google Maps Phase 1 & 2)
   { id: 'song_platform', cx: 1143.4, cz: 823.5, kind: 'song_platform' },
@@ -144,6 +158,7 @@ const CENTRAL_SPECS: CentralSpec[] = [
   // Trường THPT Hai Bà Trưng heritage rose-cream campus
   { id: 'hbt_hieu_bo', cx: -466.3, cz: 817.7, kind: 'school_colonial', h: 11.5, variant: 0 },
   { id: 'hbt_truyen_thong', cx: -531.9, cz: 862.2, kind: 'school_colonial', h: 10.5, variant: 1 },
+  { id: 'hbt_library', cx: -520.1, cz: 876.3, kind: 'school_colonial', h: 6.5, variant: 1 },
   { id: 'hbt_phong_hoc_1', cx: -471.3, cz: 935.6, kind: 'school_colonial', h: 13.0, variant: 1 },
   { id: 'hbt_phong_hoc_2', cx: -411.4, cz: 882.5, kind: 'school_colonial', h: 13.0, variant: 1 },
   { id: 'hbt_thuc_hanh', cx: -352.7, cz: 948.5, kind: 'school_colonial', h: 16.0, variant: 1 },
@@ -161,6 +176,43 @@ const CENTRAL_SPECS: CentralSpec[] = [
   { id: 'dhyd_block_3', cx: -235.7, cz: 1126.1, kind: 'modern_campus', h: 19.0, variant: 0 },
   { id: 'dhyd_block_4', cx: -86.7, cz: 1119.2, kind: 'modern_campus', h: 20.5, variant: 2 },
   { id: 'dhyd_block_5', cx: -122.0, cz: 1105.2, kind: 'modern_campus', h: 19.5, variant: 3 },
+
+  // Markets, Museums, Pagodas, Parish Churches & Civic Expansions across Huế
+  { id: 'cho_an_cuu', cx: 1260.5, cz: 1254.6, kind: 'market_hall', h: 11.5, variant: 0 },
+  { id: 'cho_vy_da', cx: 735.1, cz: -1548.4, kind: 'market_hall', h: 9.0, variant: 2 },
+  { id: 'cho_phu_binh', cx: -1138.4, cz: -2115.0, kind: 'market_hall', h: 8.5, variant: 0 },
+  { id: 'cho_truong_an', cx: -431.3, cz: 2832.6, kind: 'market_hall', h: 8.0, variant: 1 },
+  { id: 'diem_phung_thi', cx: 76.7, cz: 212.0, kind: 'heritage_mansion', h: 12.0, variant: 0 },
+  { id: 'ioc_hue_main', cx: 1416.7, cz: -940.2, kind: 'avd_civic', h: 14.8, variant: 1 },
+  { id: 'ioc_hue_west', cx: 1423.9, cz: -917.5, kind: 'avd_civic', h: 10.0, variant: 2 },
+  { id: 'ubnd_p_thuan_hoa', cx: -1908.2, cz: -59.9, kind: 'thuanhoa_civic', h: 10.5, variant: 1 },
+  { id: 'ubnd_p_thuy_bieu', cx: -4770.3, cz: 2714.1, kind: 'thuanhoa_civic', h: 9.5, variant: 1 },
+  { id: 'bhxh_hue', cx: 2559.3, cz: 47.7, kind: 'avd_civic', h: 11.0, variant: 1 },
+  { id: 'nha_khach_41', cx: -1442.2, cz: 1257.8, kind: 'modern_campus', h: 17.0, variant: 0 },
+  { id: 'pv_oil_south', cx: 1776.5, cz: 2029.0, kind: 'petrol_station' },
+  { id: 'nha_tho_kim_long', cx: -2886.1, cz: 623.1, kind: 'francis_xavier' },
+  { id: 'chua_thien_lam', cx: -1449.9, cz: 3392.3, kind: 'pagoda_hall' },
+  { id: 'chua_tu_an', cx: -1148.1, cz: 3501.0, kind: 'pagoda_hall' },
+  { id: 'chua_quang_minh', cx: -360.4, cz: 5547.4, kind: 'pagoda_hall' },
+  { id: 'chua_tay_thien', cx: -552.6, cz: 4053.0, kind: 'pagoda_hall' },
+  { id: 'chua_lien_hoa', cx: -1215.9, cz: 3459.2, kind: 'pagoda_hall' },
+  { id: 'chua_chau_lam', cx: -1338.9, cz: 3528.8, kind: 'tu_hieu_hall', h: 8.5 },
+  { id: 'dien_hon_chen', cx: -2768.9, cz: 5189.4, kind: 'pagoda_hall' },
+  { id: 'truong_nghe_10', cx: -1162.3, cz: 3679.2, kind: 'modern_campus', h: 16.5, variant: 0 },
+  { id: 'kttv_hue', cx: -1133.2, cz: 5161.7, kind: 'modern_campus', h: 11.4, variant: 2 },
+  { id: 'manor_crown_a', cx: 1922.1, cz: 618.6, kind: 'glass_tower', h: 67.0, variant: 0 },
+  { id: 'manor_crown_b', cx: 2060.3, cz: 616.0, kind: 'glass_tower', h: 67.0, variant: 3 },
+  { id: 'avd_tower_east', cx: 2266.0, cz: 623.0, kind: 'glass_tower', h: 35.5, variant: 4 },
+  { id: 'avd_tower_mid', cx: 2139.9, cz: 625.6, kind: 'glass_tower', h: 31.0, variant: 1 },
+  { id: 'avd_landmark_80', cx: 3014.2, cz: 635.5, kind: 'glass_tower', h: 48.0, variant: 5 },
+  { id: 'xuanphu_b', cx: 1740.7, cz: 2788.9, kind: 'glass_tower', h: 27.5, variant: 6 },
+  { id: 'xuanphu_a', cx: 1785.3, cz: 2852.4, kind: 'glass_tower', h: 21.0, variant: 7 },
+  { id: 'xuanphu_c', cx: 1753.3, cz: 2714.8, kind: 'glass_tower', h: 19.5, variant: 2 },
+  { id: 'xuanphu_d', cx: 1680.7, cz: 2749.7, kind: 'glass_tower', h: 23.0, variant: 4 },
+  { id: 'xuanphu_main', cx: 1281.4, cz: 2933.6, kind: 'glass_tower', h: 24.5, variant: 1 },
+  { id: 'vy_da_civic_n', cx: 1430.3, cz: -1291.1, kind: 'modern_campus', h: 24.0, variant: 0 },
+  { id: 'vy_da_res_1', cx: 1668.5, cz: -2888.3, kind: 'glass_tower', h: 29.5, variant: 5 },
+  { id: 'vy_da_res_2', cx: 1661.8, cz: -3033.9, kind: 'glass_tower', h: 29.0, variant: 6 },
 
   // High-rise central commercial / bank / hotel / office towers (Hùng Vương - Lê Lợi - Lý Thường Kiệt - Bà Triệu - Tố Hữu)
   { id: 'tower_hv_65', cx: 298.0, cz: 341.9, kind: 'glass_tower', h: 65, variant: 0 },
@@ -197,7 +249,6 @@ const CENTRAL_SPECS: CentralSpec[] = [
   { id: 'tower_tothu_27', cx: 795.6, cz: 850.7, kind: 'glass_tower', h: 27.0, variant: 5 },
   { id: 'tower_hbt_25', cx: 109.2, cz: 392.6, kind: 'glass_tower', h: 25.0, variant: 6 },
   { id: 'tower_lhp_25', cx: 13.9, cz: 709.7, kind: 'glass_tower', h: 25.0, variant: 7 },
-  { id: 'tower_nq_24', cx: -51.0, cz: 753.9, kind: 'glass_tower', h: 24.5, variant: 4 },
   { id: 'tower_dd_24', cx: 282.3, cz: 689.0, kind: 'glass_tower', h: 24.0, variant: 5 },
   { id: 'tower_nq_22', cx: 664.3, cz: 710.9, kind: 'glass_tower', h: 22.5, variant: 6 },
   { id: 'tower_senna_21', cx: 500.6, cz: 279.6, kind: 'glass_tower', h: 21.5, variant: 7 },
@@ -249,14 +300,37 @@ const CENTRAL_SPECS: CentralSpec[] = [
 
 const MATCH_TOL_M = 2.0;
 
+// Campus boundary polygons for suppressing stray procedural infill houses inside civic/school/hospital compounds
+const UBND_CAMPUS_POLY: [number, number][] = [
+  [-478.0, 769.0], [-377.7, 680.5], [-282.0, 790.0], [-380.0, 872.0],
+];
+const HBT_CAMPUS_POLY: [number, number][] = [
+  [-574.0, 856.0], [-478.0, 770.0], [-383.0, 876.5], [-317.5, 951.4], [-270.0, 1005.5], [-368.0, 1097.0], [-383.0, 1086.5],
+];
+const BVTW_CAMPUS_POLY: [number, number][] = [
+  [-370.5, 687.1], [-267.3, 580.2], [-222.9, 564.0], [-119.5, 569.0], [-54.5, 663.0],
+  [11.0, 750.9], [-89.8, 842.5], [-167.8, 914.2], [-268.5, 1005.2], [-317.0, 951.0], [-265.1, 805.5],
+];
+
+function ptInPoly(x: number, z: number, poly: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], zi = poly[i][1];
+    const xj = poly[j][0], zj = poly[j][1];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+export function centralSuppressesInfill(x: number, z: number): boolean {
+  return ptInPoly(x, z, UBND_CAMPUS_POLY) || ptInPoly(x, z, HBT_CAMPUS_POLY) || ptInPoly(x, z, BVTW_CAMPUS_POLY);
+}
+
 export function matchCentralSpec(ring: number[][]): CentralSpec | null {
   const c = ringCentre(ring);
   let best: CentralSpec | null = null;
   let bestD = MATCH_TOL_M;
   for (const spec of CENTRAL_SPECS) {
-    if (spec.id !== 'ubnd_tp_hue'
-      && !spec.id.startsWith('bvtw_')
-      && !spec.id.startsWith('hbt_')) continue;
     const d = Math.hypot(c[0] - spec.cx, c[1] - spec.cz);
     if (d < bestD) {
       bestD = d;
@@ -268,6 +342,70 @@ export function matchCentralSpec(ring: number[][]): CentralSpec | null {
 
 export function centralOwns(ring: number[][]): boolean {
   return matchCentralSpec(ring) !== null;
+}
+
+function makeSignCanvasTexture(
+  bg: string,
+  border: string,
+  textCol: string,
+  lines: [string, string?],
+  accent = '#e6c25e',
+): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx || typeof ctx.fillText !== 'function') return null;
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+  ctx.fillStyle = textCol;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (lines[1]) {
+    ctx.font = 'bold 50px Georgia, "Times New Roman", serif';
+    ctx.fillText(lines[0], canvas.width / 2, canvas.height * 0.39);
+    ctx.font = 'bold 30px system-ui, sans-serif';
+    ctx.fillStyle = accent;
+    ctx.fillText(lines[1], canvas.width / 2, canvas.height * 0.72);
+  } else {
+    ctx.font = 'bold 54px Georgia, "Times New Roman", serif';
+    ctx.fillText(lines[0], canvas.width / 2, canvas.height * 0.52);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function addOrientedSignPlane(
+  group: THREE.Group,
+  wx: number,
+  wy: number,
+  wz: number,
+  nx: number,
+  nz: number,
+  w: number,
+  h: number,
+  tex: THREE.CanvasTexture | null,
+) {
+  if (!tex) return;
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.48,
+    metalness: 0.08,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  mesh.position.set(wx, wy, wz);
+  mesh.rotation.y = Math.atan2(nx, nz);
+  group.add(mesh);
 }
 
 // ---------------- Specific Google-Maps-referenced landmark builders ----------------
@@ -286,7 +424,7 @@ function buildSaigonMorin(S: Buf, lights: LightCollector, m: RingMetrics) {
   // Solid base courtyard terrace so cover.hit stays continuous
   drawBasePlinth(S, m, 0.85, plinth, deckCol, KIND.FLAT);
 
-  const innerHole = shrinkRing(m.ring, 0.56, m.cx, m.cz);
+  const innerHole = shrinkRing(m.ring, 0.48, m.cx, m.cz);
   S.base = m.floorRise;
   S.kind = KIND.COLONIAL;
   S.prism(m.ring, m.floorY + 0.85, m.floorY + eaveH, cream, shade(slateRoof, 0.85), {
@@ -321,10 +459,10 @@ function buildSaigonMorin(S: Buf, lights: LightCollector, m: RingMetrics) {
 
   // Inner courtyard garden pool & palm planters
   S.kind = KIND.PLAIN;
-  S.box(m.cx, m.cz, m.floorY + 0.85, m.floorY + 1.02, 30, 13, m.box.a, deckCol);
-  S.box(m.cx, m.cz, m.floorY + 1.02, m.floorY + 1.08, 26, 9.5, m.box.a, poolCol);
-  for (const sx of [-18, 18]) {
-    for (const sz of [-7.5, 7.5]) {
+  S.box(m.cx, m.cz, m.floorY + 0.85, m.floorY + 1.02, 22, 10, m.box.a, deckCol);
+  S.box(m.cx, m.cz, m.floorY + 1.02, m.floorY + 1.08, 19, 7.5, m.box.a, poolCol);
+  for (const sx of [-13, 13]) {
+    for (const sz of [-6.0, 6.0]) {
       const [px, pz] = localPt(m, sx, sz);
       S.cyl(px, pz, m.floorY + 0.85, m.floorY + 1.4, 0.9, 1.0, 8, plinth);
       S.cyl(px, pz, m.floorY + 1.4, m.floorY + 3.2, 0.22, 0.15, 6, hex('#6a5544'));
@@ -428,10 +566,10 @@ function buildIndochinePalace(S: Buf, lights: LightCollector, m: RingMetrics) {
   // Stone podium + central U-courtyard deck
   drawBasePlinth(S, m, 0.9, hex('#c4b8a0'), hex('#dfd6c2'), KIND.FLAT);
 
-  // U-shaped 17-vertex neoclassical tower body (0 -> 56.5 m)
+  // U-shaped 17-vertex neoclassical tower body (0 -> 56.5 m) with neutral terrace deck under corner pavilions
   S.base = m.floorRise;
   S.kind = KIND.COLONIAL;
-  S.prism(m.ring, y0 + 0.9, y0 + 56.5, champagne, shade(roofCol, 0.85), { topKind: KIND.TILE, parapet: 0.6 });
+  S.prism(m.ring, y0 + 0.9, y0 + 56.5, champagne, hex('#d4cdbe'), { topKind: KIND.FLAT, parapet: 0.6 });
 
   // Ground podium fascia & upper cornice ribs along all outer edges
   S.kind = KIND.PLAIN;
@@ -694,23 +832,25 @@ function buildLearningCenter(S: Buf, lights: LightCollector, m: RingMetrics) {
   }
 }
 
-function buildCityHall(S: Buf, lights: LightCollector, m: RingMetrics) {
-  // UBND TP Huế: a raised central pediment above two lower civic wings
+function buildCityHall(S: Buf, lights: LightCollector, m: RingMetrics, group: THREE.Group) {
+  // UBND TP Huế (70 Lê Lợi): faces NW (-v) onto Đường Lê Lợi with monumental gate, forecourt, pediment & 5 wing roofs
   const cream = hex('#efe0b4');
   const trim = hex('#f6f1e4');
-  const roofCol = hex('#834232');
-  const green = hex('#35443d');
-  const glass = hex('#7c9da3');
-  const gold = hex('#dfc068');
-  const granite = hex('#aaa394');
+  const stoneTop = hex('#d6cfc0');
+  const roofCol = hex('#8c4332');
+  const green = hex('#2f4a3c');
+  const glass = hex('#4b6d82');
+  const gold = hex('#e4bf56');
+  const granite = hex('#aba393');
+  const crimson = hex('#b72c2a');
   const y0 = m.floorY;
 
-  drawBasePlinth(S, m, 0.9, hex('#c4b9a4'), hex('#dad2c0'), KIND.FLAT);
+  drawBasePlinth(S, m, 0.85, hex('#c4b9a4'), hex('#dad2c0'), KIND.FLAT);
   S.base = m.floorRise;
   S.kind = KIND.COLONIAL;
-  S.prism(m.ring, y0 + 0.9, y0 + 11.2, cream, shade(roofCol, 0.85), { topKind: KIND.TILE, parapet: 0.55 });
+  S.prism(m.ring, y0 + 0.85, y0 + 11.4, cream, stoneTop, { topKind: KIND.FLAT, parapet: 0.55 });
 
-  drawEdgeColonadeDetails(S, m, y0 + 0.9, y0 + 11.2, {
+  drawEdgeColonadeDetails(S, m, y0 + 0.85, y0 + 11.4, {
     bayWidth: 4.5,
     pilasterCol: trim,
     shutterCol: green,
@@ -720,100 +860,100 @@ function buildCityHall(S: Buf, lights: LightCollector, m: RingMetrics) {
     floodLight: lights.warm,
   });
 
-  // Symmetrical stone stairs, public entrance, raised canopy and columned civic portico.
-  const entranceDepth = Math.min(8.5, m.box.d * 0.22);
-  const entranceW = Math.min(19.5, m.box.w * 0.34);
-  const entranceU = 0;
-  const entranceV = m.box.d * 0.5 - entranceDepth * 0.18;
-  const [entranceX, entranceZ] = localPt(m, entranceU, entranceV);
+  // Symmetrical stone stairs, portico, 2nd-floor balcony & classical triangular pediment facing NW (-v) onto Lê Lợi
+  const centerU = -0.8;
+  const frontV = -m.box.d * 0.5;
+  const frontNormal = [-m.vx, 0, -m.vz];
   S.base = m.floorRise;
   S.kind = KIND.PLAIN;
-  S.box(entranceX, entranceZ, y0 + 0.75, y0 + 1.45, entranceW + 8, entranceDepth + 4.2, m.box.a, granite);
+
+  // Landing & 3-step entrance stairs projecting cleanly toward -v
+  localBox(S, m, centerU, frontV - 1.5, y0 + 0.72, y0 + 1.45, 21.0, 3.6, granite);
   for (let step = 0; step < 3; step++) {
-    S.box(entranceX, entranceZ + (step - 1) * 1.2, y0 + 1.0 + step * 0.22, y0 + 1.26 + step * 0.22,
-      entranceW + 7.5 - step * 2.2, entranceDepth + 2.2 - step * 0.8, m.box.a, trim);
+    localBox(S, m, centerU, frontV - 2.6 - step * 0.9, y0 + 0.85 + (2 - step) * 0.2, y0 + 1.08 + (2 - step) * 0.2,
+      19.2 + step * 1.4, 1.05, trim);
   }
-  S.box(entranceX, entranceZ - entranceDepth * 0.08, y0 + 1.45, y0 + 6.2, entranceW, entranceDepth * 0.66,
-    m.box.a, cream);
-  S.box(entranceX, entranceZ - entranceDepth * 0.5, y0 + 1.8, y0 + 5.7, entranceW * 0.62, 0.16,
-    m.box.a, glass);
-  for (const u of [-entranceW * 0.38, entranceW * 0.38]) {
-    const [px, pz] = localPt(m, u, entranceV - entranceDepth * 0.28);
-    S.cyl(px, pz, y0 + 1.45, y0 + 6.25, 0.58, 0.58, 12, trim);
+
+  // Portico columns & glazed civic lobby recess
+  localBox(S, m, centerU, frontV - 0.35, y0 + 1.45, y0 + 6.2, 16.5, 0.9, cream);
+  localBox(S, m, centerU, frontV - 0.82, y0 + 1.8, y0 + 5.7, 10.8, 0.16, glass);
+  for (const cu of [-7.2, -3.2, 1.6, 5.6]) {
+    const [px, pz] = localPt(m, cu, frontV - 2.4);
+    S.cyl(px, pz, y0 + 1.45, y0 + 6.25, 0.52, 0.48, 12, trim);
   }
-  const [canopyX, canopyZ] = localPt(m, 0, entranceV - entranceDepth * 0.32);
+  const [canopyX, canopyZ] = localPt(m, centerU, frontV - 1.55);
   S.kind = KIND.TILE;
-  S.hip(canopyX, canopyZ, entranceW + 2.4, entranceDepth + 1.0, m.box.a, y0 + 6.25, 1.8, roofCol, {
-    flare: 0.08, over: 0.8, fascia: 0.18, fasciaCol: gold, ridgeCol: gold, hips: true,
+  S.hip(canopyX, canopyZ, 17.6, 3.8, m.box.a, y0 + 6.25, 1.75, roofCol, {
+    flare: 0.08, over: 0.55, fascia: 0.18, fasciaCol: gold, ridgeCol: gold, hips: true,
   });
 
-  // Central balcony and the civic pilaster frame.
-  const [balconyX, balconyZ] = localPt(m, 0, entranceV - entranceDepth * 0.5);
+  // Central 2nd-floor balcony & balustrade facing -v
   S.kind = KIND.PLAIN;
-  S.box(balconyX, balconyZ, y0 + 6.35, y0 + 7.05, entranceW * 0.72, 2.2, m.box.a, trim);
-  for (const u of [-entranceW * 0.30, -entranceW * 0.15, 0, entranceW * 0.15, entranceW * 0.30]) {
-    const [px, pz] = localPt(m, u, entranceV - entranceDepth * 0.72);
-    S.box(px, pz, y0 + 7.05, y0 + 7.78, 0.12, 0.12, m.box.a, trim);
+  localBox(S, m, centerU, frontV - 1.05, y0 + 6.35, y0 + 7.05, 13.8, 2.1, trim);
+  for (let bu = -6.2; bu <= 4.8; bu += 1.8) {
+    localBox(S, m, bu, frontV - 1.98, y0 + 7.05, y0 + 7.78, 0.14, 0.14, trim);
   }
-  S.box(balconyX, balconyZ - 1.12, y0 + 7.72, y0 + 7.82, entranceW * 0.72, 0.14, m.box.a, trim);
+  localBox(S, m, centerU, frontV - 1.98, y0 + 7.72, y0 + 7.84, 13.8, 0.16, trim);
 
-  // Street View shows a prominent triangular pediment over the central entrance.
-  const gableFrontV = entranceV - entranceDepth * 0.08;
-  const gableHalfW = Math.min(12.5, entranceW * 0.7);
-  const gableBaseY = y0 + 11.2;
-  const gablePeakY = y0 + 15.6;
-  const gablePoint = (u: number, y: number, vOffset = 0): [number, number, number] => {
-    const [x, z] = localPt(m, u, gableFrontV + vOffset);
+  // Triangular pediment over central Lê Lợi facade
+  const gableFrontV = frontV - 0.15;
+  const gableHalfW = 10.6;
+  const gableBaseY = y0 + 11.4;
+  const gablePeakY = y0 + 15.8;
+  const gablePoint = (u: number, y: number, vShift = 0): [number, number, number] => {
+    const [x, z] = localPt(m, centerU + u, gableFrontV + vShift);
     return [x, y, z];
   };
-  const frontLeft = gablePoint(-gableHalfW, gableBaseY);
-  const frontRight = gablePoint(gableHalfW, gableBaseY);
-  const frontPeak = gablePoint(0, gablePeakY);
-  const backLeft = gablePoint(-gableHalfW, gableBaseY, -0.65);
-  const backRight = gablePoint(gableHalfW, gableBaseY, -0.65);
-  const backPeak = gablePoint(0, gablePeakY, -0.65);
-  const frontNormal = [m.vx, 0, m.vz];
+  const fL = gablePoint(-gableHalfW, gableBaseY);
+  const fR = gablePoint(gableHalfW, gableBaseY);
+  const fP = gablePoint(0, gablePeakY);
+  const bL = gablePoint(-gableHalfW, gableBaseY, 0.72);
+  const bR = gablePoint(gableHalfW, gableBaseY, 0.72);
+  const bP = gablePoint(0, gablePeakY, 0.72);
 
-  S.kind = KIND.PLAIN;
-  S.tri(frontLeft, frontPeak, frontRight, trim, frontNormal);
-  S.tri(backRight, backPeak, backLeft, cream, [-m.vx, 0, -m.vz]);
-  S.quad(frontLeft, frontRight, backRight, backLeft, trim, [0, -1, 0]);
-  S.quad(frontRight, frontPeak, backPeak, backRight, trim, frontNormal);
-  S.quad(frontPeak, frontLeft, backLeft, backPeak, trim, frontNormal);
+  S.tri(fR, fP, fL, trim, frontNormal);
+  S.tri(bL, bP, bR, cream, [m.vx, 0, m.vz]);
+  S.quad(fR, fL, bL, bR, trim, [0, -1, 0]);
+  S.quad(fL, fP, bP, bL, trim, frontNormal);
+  S.quad(fP, fR, bR, bP, trim, frontNormal);
 
-  const panelLeft = gablePoint(-gableHalfW * 0.72, gableBaseY + 0.55, 0.04);
-  const panelRight = gablePoint(gableHalfW * 0.72, gableBaseY + 0.55, 0.04);
-  const panelPeak = gablePoint(0, gablePeakY - 0.55, 0.04);
-  S.tri(panelLeft, panelPeak, panelRight, cream, frontNormal);
+  const pL = gablePoint(-gableHalfW * 0.74, gableBaseY + 0.5, -0.05);
+  const pR = gablePoint(gableHalfW * 0.74, gableBaseY + 0.5, -0.05);
+  const pP = gablePoint(0, gablePeakY - 0.55, -0.05);
+  S.tri(pR, pP, pL, cream, frontNormal);
 
-  // Red-and-gold civic emblem in the pediment.
-  const crestY = gableBaseY + 2.4;
-  const [crestX, crestZ] = localPt(m, 0, gableFrontV + 0.13);
-  S.box(crestX, crestZ, crestY - 0.55, crestY + 0.55, 2.0, 0.16, m.box.a, gold);
-  S.box(crestX, crestZ, crestY - 0.4, crestY + 0.4, 1.55, 0.2, m.box.a, hex('#b7352d'));
-  const starCenter = gablePoint(0, crestY, 0.25);
+  // Red-and-gold National Emblem & star in pediment facing Lê Lợi (-v)
+  const crestY = gableBaseY + 2.3;
+  localBox(S, m, centerU, gableFrontV - 0.14, crestY - 0.58, crestY + 0.58, 2.0, 0.14, gold);
+  localBox(S, m, centerU, gableFrontV - 0.18, crestY - 0.42, crestY + 0.42, 1.5, 0.18, crimson);
+  const starCenter = gablePoint(0, crestY, -0.29);
   const starPoints = Array.from({ length: 10 }, (_, i) => {
-    const angle = -Math.PI / 2 + i * Math.PI / 5;
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
     const radius = i % 2 === 0 ? 0.32 : 0.14;
-    return gablePoint(Math.cos(angle) * radius, crestY + Math.sin(angle) * radius, 0.25);
+    return gablePoint(Math.cos(angle) * radius, crestY + Math.sin(angle) * radius, -0.29);
   });
   for (let i = 0; i < starPoints.length; i++) {
-    S.tri(starCenter, starPoints[i], starPoints[(i + 1) % starPoints.length], gold, frontNormal);
+    S.tri(starCenter, starPoints[(i + 1) % starPoints.length], starPoints[i], gold, frontNormal);
   }
+  lights.gold.box(...localPt(m, centerU, gableFrontV - 0.22), gableBaseY - 0.2, gableBaseY + 0.15, 20.0, 0.08, m.box.a, [1, 1, 1]);
 
-  // Hipped roofs along central pavilion & two flanking wings wrapped in S.joined
+  // 5 wing-fitted terracotta hipped roofs verified inside m.ring
   S.joined(() => {
     S.kind = KIND.TILE;
-    for (const [u, w, d, rh] of [
-      [0, 32, 19, 4.4],
-      [-32, 28, 16, 3.2],
-      [32, 28, 16, 3.2],
-    ] as [number, number, number, number][]) {
-      const [px, pz] = localPt(m, u, 0);
-      S.hip(px, pz, w, d, m.box.a, y0 + 11.2, rh, roofCol, {
-        flare: 0.25,
-        over: 0.85,
-        fascia: 0.24,
+    const wings: [number, number, number, number, number][] = [
+      [-0.9, 0.0, 21.8, 30.2, 3.8],
+      [-26.5, -2.0, 24.6, 13.0, 3.0],
+      [26.0, -1.6, 24.6, 13.0, 3.0],
+      [-45.4, -1.7, 11.0, 16.4, 3.1],
+      [45.0, -1.3, 11.6, 16.4, 3.1],
+    ];
+    for (const [wu, wv, ww, wd, rh] of wings) {
+      const [px, pz] = localPt(m, wu, wv);
+      if (!boxInsideRing(px, pz, ww, wd, m.box.a, m.ring, 0.08)) continue;
+      S.hip(px, pz, ww, wd, m.box.a, y0 + 11.4, rh, roofCol, {
+        flare: 0.22,
+        over: 0.15,
+        fascia: 0.22,
         fasciaCol: trim,
         ridgeCol: trim,
         hips: true,
@@ -821,33 +961,93 @@ function buildCityHall(S: Buf, lights: LightCollector, m: RingMetrics) {
     }
   });
 
-  // The street-facing photo shows a short row of flags in the forecourt.
-  const flagV = entranceV + 2.5;
-  for (const u of [-28, -21, -14, -7]) {
-    const [flagpoleX, flagpoleZ] = localPt(m, u, flagV);
-    S.cyl(flagpoleX, flagpoleZ, y0 + 0.9, y0 + 7.2, 0.055, 0.035, 8, hex('#d8dce0'));
-    const [flagX, flagZ] = localPt(m, u + 0.95, flagV);
-    S.box(flagX, flagZ, y0 + 5.9, y0 + 7.05, 1.9, 0.06, m.box.a, hex('#d42428'));
+  // Forecourt ceremonial plaza paving (< 0.14m above ground so roads/overlap stay clean) + national flags
+  S.kind = KIND.PLAIN;
+  const plazaY0 = groundHeightAt(m.cx, m.cz);
+  localBox(S, m, centerU, -36.5, plazaY0 - 0.1, plazaY0 + 0.09, 24.0, 29.0, hex('#d7cfc0'));
+  for (const fu of [-16, -8.5, -1, 6.5, 14]) {
+    const [fx, fz] = localPt(m, fu, -25.5);
+    const fy = groundHeightAt(fx, fz);
+    S.cyl(fx, fz, fy, fy + 7.4, 0.06, 0.035, 8, hex('#e4e8ec'));
+    const [flagX, flagZ] = localPt(m, fu + 0.9, -25.5);
+    S.box(flagX, flagZ, fy + 6.0, fy + 7.15, 1.8, 0.06, m.box.a, hex('#d42428'));
   }
 
-  // Realistic public-forecourt enclosure: pale stone plinth, iron railings and paired entry piers.
-  const fenceV = entranceV + m.box.d * 0.38;
-  const fenceIron = hex('#5a6261');
-  const fenceStone = hex('#c9beA8');
-  S.base = m.floorRise;
+  // Monumental Cổng UBND TP Huế & perimeter fence along Lê Lợi (v = -52.0m, 4.5m inside asphalt edge)
+  const fenceV = -52.0;
+  const fenceBaseCol = hex('#dfd6c2');
+  const fenceIron = hex('#3b4642');
+  const portalCream = hex('#f4ecd8');
+  const portalOchre = hex('#e3cb8e');
+
+  // Grand triple-portal main gate centered at u = -0.8, v = -52.0
+  for (const pu of [-10.8, -6.2, 4.6, 9.2]) {
+    const [px, pz] = localPt(m, pu, fenceV);
+    const py = groundHeightAt(px, pz);
+    const isMain = Math.abs(pu + 0.8) < 7.0;
+    const pw = isMain ? 1.2 : 0.9;
+    const ph = isMain ? 4.9 : 3.8;
+    S.box(px, pz, py - 0.1, py + ph, pw, pw, m.box.a, portalOchre);
+    S.box(px, pz, py + ph, py + ph + 0.35, pw + 0.25, pw + 0.25, m.box.a, portalCream);
+    S.cyl(px, pz, py + ph + 0.35, py + ph + 0.85, 0.24, 0.08, 8, gold);
+  }
+  const [gCx, gCz] = localPt(m, centerU, fenceV);
+  const gCy = groundHeightAt(gCx, gCz);
+  S.box(gCx, gCz, gCy + 3.65, gCy + 4.55, 20.6, 0.72, m.box.a, portalCream);
+  S.box(gCx, gCz, gCy + 4.55, gCy + 5.7, 11.4, 0.65, m.box.a, crimson);
+  S.kind = KIND.TILE;
+  S.hip(gCx, gCz, 12.2, 2.1, m.box.a, gCy + 5.7, 1.25, roofCol, {
+    flare: 0.14, over: 0.3, fascia: 0.16, fasciaCol: gold, ridgeCol: gold, hips: true,
+  });
   S.kind = KIND.PLAIN;
-  for (const u of [-31, -24, -17, -10, -3, 4, 11, 18, 25, 31]) {
-    const [x, z] = localPt(m, u, fenceV);
-    S.box(x, z, y0 + 0.9, y0 + 2.05, 0.18, 0.18, m.box.a, fenceIron);
+  lights.gold.box(gCx, gCz, gCy + 4.35, gCy + 4.55, 19.6, 0.82, m.box.a, [1, 1, 1]);
+
+  // Crisp sign texture facing NW onto Lê Lợi
+  const [signX, signZ] = localPt(m, centerU, fenceV - 0.38);
+  const ubndTex = makeSignCanvasTexture(
+    '#9e2220',
+    '#d9b44a',
+    '#fff4d2',
+    ['ỦY BAN NHÂN DÂN THÀNH PHỐ HUẾ', '70 LÊ LỢI • THỪA THIÊN HUẾ'],
+    '#ffd86b',
+  );
+  addOrientedSignPlane(group, signX, gCy + 5.12, signZ, -m.vx, -m.vz, 9.8, 1.05, ubndTex);
+
+  // Twin neat guardhouses inside the entrance wings
+  for (const gu of [-13.4, 11.8]) {
+    const [gx, gz] = localPt(m, gu, fenceV + 2.4);
+    const gy = groundHeightAt(gx, gz);
+    S.box(gx, gz, gy - 0.1, gy + 2.75, 2.3, 2.1, m.box.a, portalCream, { top: roofCol, topKind: KIND.TILE });
+    S.box(gx, gz, gy + 1.0, gy + 2.1, 1.6, 2.18, m.box.a, glass);
   }
-  for (const u of [-27.5, 27.5]) {
-    const [x, z] = localPt(m, u, fenceV);
-    S.box(x, z, y0 + 0.9, y0 + 2.65, 1.0, 1.0, m.box.a, fenceStone);
-    S.box(x, z, y0 + 2.65, y0 + 2.9, 1.25, 1.25, m.box.a, fenceStone);
-  }
-  for (const offset of [-0.48, 0.48]) {
-    const [x, z] = localPt(m, 0, fenceV + offset);
-    S.box(x, z, y0 + 1.25, y0 + 1.42, 54, 0.12, m.box.a, fenceIron);
+
+  // Left & right ivory plinth + iron railing fence along Lê Lợi frontage
+  const segs: [number, number][] = [
+    [-57.0, -11.4],
+    [9.8, 54.0],
+  ];
+  for (const [u0, u1] of segs) {
+    const midU = (u0 + u1) * 0.5;
+    const len = u1 - u0;
+    const [fx, fz] = localPt(m, midU, fenceV);
+    const fy = groundHeightAt(fx, fz);
+    S.box(fx, fz, fy - 0.1, fy + 0.72, len, 0.42, m.box.a, fenceBaseCol);
+    S.box(fx, fz, fy + 0.72, fy + 0.88, len, 0.52, m.box.a, portalCream);
+    S.box(fx, fz, fy + 1.95, fy + 2.08, len, 0.12, m.box.a, fenceIron);
+    S.box(fx, fz, fy + 1.15, fy + 1.26, len, 0.1, m.box.a, fenceIron);
+    for (let u = u0 + 1.4; u <= u1 - 1.0; u += 2.2) {
+      const [bx, bz] = localPt(m, u, fenceV);
+      S.box(bx, bz, fy + 0.88, fy + 2.08, 0.09, 0.09, m.box.a, fenceIron);
+    }
+    const piers = Math.max(2, Math.round(len / 9.0));
+    for (let k = 0; k <= piers; k++) {
+      const pu = u0 + (len * k) / piers;
+      const [px, pz] = localPt(m, pu, fenceV);
+      const py = groundHeightAt(px, pz);
+      S.box(px, pz, fy - 0.1, py + 2.45, 0.68, 0.68, m.box.a, portalOchre);
+      S.box(px, pz, py + 2.45, py + 2.65, 0.84, 0.84, m.box.a, portalCream);
+      lights.warm.box(px, pz, py + 2.65, py + 2.95, 0.34, 0.34, m.box.a, [1, 1, 1]);
+    }
   }
 }
 
@@ -948,7 +1148,7 @@ function buildCenturyRiverside(S: Buf, lights: LightCollector, m: RingMetrics) {
 
   S.base = m.floorRise;
   S.kind = KIND.MODERN;
-  S.prism(m.ring, m.baseY, y0 + 20.0, ivory, shade(roofCol, 0.85), { topKind: KIND.TILE, parapet: 0.65 });
+  S.prism(m.ring, m.baseY, y0 + 20.0, ivory, hex('#d4d0c7'), { topKind: KIND.FLAT, parapet: 0.65 });
 
   S.kind = KIND.PLAIN;
   for (const edge of m.edges) {
@@ -966,11 +1166,40 @@ function buildCenturyRiverside(S: Buf, lights: LightCollector, m: RingMetrics) {
   placeSafeWingHips(S, m, y0 + 20.0, 3.4, roofCol, trim, 0.35);
 }
 
+interface PlacedHipBox {
+  cx: number;
+  cz: number;
+  w: number;
+  d: number;
+  ang: number;
+}
+
+function hipsOverlap2D(a: PlacedHipBox, b: PlacedHipBox): boolean {
+  const radSum = (Math.hypot(a.w, a.d) + Math.hypot(b.w, b.d)) * 0.5;
+  if (Math.hypot(a.cx - b.cx, a.cz - b.cz) > radSum) return false;
+  const checkPointsIn = (src: PlacedHipBox, dst: PlacedHipBox): boolean => {
+    const ux = Math.cos(src.ang), uz = Math.sin(src.ang);
+    const vx = -uz, vz = ux;
+    const dx = Math.cos(dst.ang), dz = Math.sin(dst.ang);
+    const dux = dx, duz = dz, dvx = -dz, dvz = dx;
+    const hw = dst.w * 0.5 + 0.15, hd = dst.d * 0.5 + 0.15;
+    for (const su of [-0.48, 0, 0.48]) {
+      for (const sv of [-0.48, 0, 0.48]) {
+        const px = src.cx + ux * (su * src.w) + vx * (sv * src.d) - dst.cx;
+        const pz = src.cz + uz * (su * src.w) + vz * (sv * src.d) - dst.cz;
+        if (Math.abs(px * dux + pz * duz) < hw && Math.abs(px * dvx + pz * dvz) < hd) return true;
+      }
+    }
+    return false;
+  };
+  return checkPointsIn(a, b) || checkPointsIn(b, a);
+}
+
 /**
  * Places hipped terracotta roofs strictly inside `m.ring`:
  * - On nearly-rectangular plans (`rectness >= 0.78`), places a single OBB hip if verified inside `m.ring`.
  * - On concave L/U/C plans, places pitched wing hips along major edges pushed inward and verified by `boxInsideRing`
- *   so roofs never bridge across inner courtyards or neighboring buildings.
+ *   plus 2D OBB non-overlap so roofs never collide or bridge across inner courtyards.
  */
 function placeSafeWingHips(
   S: Buf,
@@ -999,26 +1228,33 @@ function placeSafeWingHips(
       return;
     }
 
-    const placed: [number, number][] = [];
-    const sorted = [...m.edges].filter((e) => e.len >= 12).sort((a, b) => b.len - a.len);
+    const placed: PlacedHipBox[] = [];
+    const sorted = [...m.edges].filter((e) => e.len >= 10).sort((a, b) => b.len - a.len);
     for (const edge of sorted) {
-      for (const wingD of [11.0, 8.5, 6.5]) {
-        const wingL = Math.min(edge.len * 0.72, 34);
-        const px = edge.mid[0] - edge.out[0] * (wingD * 0.5 + 1.4);
-        const pz = edge.mid[1] - edge.out[1] * (wingD * 0.5 + 1.4);
-        if (placed.some(([qx, qz]) => Math.hypot(px - qx, pz - qz) < wingD * 0.95)) continue;
-        if (boxInsideRing(px, pz, wingL + over * 2, wingD + over * 2, edge.ang, m.ring, 0.35)) {
-          placed.push([px, pz]);
-          S.hip(px, pz, wingL, wingD, edge.ang, eaveY, Math.min(roofH, wingD * 0.32), roofCol, {
-            flare: 0.18,
-            over,
-            fascia: 0.22,
-            fasciaCol,
-            ridgeCol: hex('#e4cb86'),
-            hips: true,
-          });
-          break;
+      let edgePlaced = false;
+      for (const wingD of [12.5, 10.5, 8.5, 6.5]) {
+        for (const lenFrac of [0.82, 0.66, 0.5]) {
+          const wingL = Math.min(edge.len * lenFrac, 42);
+          if (wingL < 6.5) continue;
+          const px = edge.mid[0] - edge.out[0] * (wingD * 0.5 + 1.1);
+          const pz = edge.mid[1] - edge.out[1] * (wingD * 0.5 + 1.1);
+          const cand: PlacedHipBox = { cx: px, cz: pz, w: wingL + over * 2, d: wingD + over * 2, ang: edge.ang };
+          if (placed.some((q) => hipsOverlap2D(cand, q))) continue;
+          if (boxInsideRing(px, pz, wingL + over * 2, wingD + over * 2, edge.ang, m.ring, 0.3)) {
+            placed.push(cand);
+            S.hip(px, pz, wingL, wingD, edge.ang, eaveY, Math.min(roofH, wingD * 0.32), roofCol, {
+              flare: 0.18,
+              over,
+              fascia: 0.22,
+              fasciaCol,
+              ridgeCol: hex('#e4cb86'),
+              hips: true,
+            });
+            edgePlaced = true;
+            break;
+          }
         }
+        if (edgePlaced) break;
       }
     }
   });
@@ -1087,81 +1323,136 @@ function buildSenna(S: Buf, lights: LightCollector, m: RingMetrics) {
 }
 
 function buildHospitalModern(S: Buf, lights: LightCollector, m: RingMetrics, h: number, variant = 0) {
-  const white = hex('#F1F2EF');
-  const silver = hex('#c9d0d2');
-  const glass = hex('#456878');
+  const white = hex('#F4F6F9');
+  const silver = hex('#CFD6DF');
+  const roofDeck = hex('#CBD2DA');
+  const glass = hex('#346888');
+  const medCross = hex('#D6342C');
   const y0 = m.floorY;
 
   S.base = m.floorRise;
   S.kind = KIND.PLAIN;
-  S.prism(m.ring, m.baseY, y0 + h - 2.4, white, hex('#b6bdc6'), { topKind: KIND.FLAT, parapet: 0.8 });
+  S.prism(m.ring, m.baseY, y0 + h - 2.0, white, roofDeck, { topKind: KIND.FLAT, parapet: 0.75 });
 
   for (const edge of m.edges) {
-    if (edge.len < 5) continue;
+    if (edge.len < 4.5) continue;
     const bays = Math.max(2, Math.round(edge.len / 4.2));
     const bayWidth = edge.len / bays;
-    for (let y = y0 + 3.1; y < y0 + h - 3.0; y += 3.25) {
+    for (let y = y0 + 3.1; y < y0 + h - 2.6; y += 3.25) {
       for (let bay = 0; bay < bays; bay++) {
         const along = (bay + 0.5) * bayWidth;
         const p: [number, number] = [
-          edge.p[0] + edge.tan[0] * along + edge.out[0] * 0.09,
-          edge.p[1] + edge.tan[1] * along + edge.out[1] * 0.09,
+          edge.p[0] + edge.tan[0] * along + edge.out[0] * 0.08,
+          edge.p[1] + edge.tan[1] * along + edge.out[1] * 0.08,
         ];
         S.box(p[0], p[1], y + 0.45, y + 2.25, bayWidth * 0.72, 0.12, edge.ang, glass);
       }
-      const sill: [number, number] = [edge.mid[0] + edge.out[0] * 0.13, edge.mid[1] + edge.out[1] * 0.13];
-      S.box(sill[0], sill[1], y + 2.42, y + 2.62, edge.len * 0.94, 0.18, edge.ang, silver);
+      const sill: [number, number] = [edge.mid[0] + edge.out[0] * 0.11, edge.mid[1] + edge.out[1] * 0.11];
+      S.box(sill[0], sill[1], y + 2.42, y + 2.62, edge.len * 0.94, 0.16, edge.ang, silver);
     }
     for (let bay = 0; bay <= bays; bay++) {
       const along = bay * bayWidth;
       const p: [number, number] = [
-        edge.p[0] + edge.tan[0] * along + edge.out[0] * 0.13,
-        edge.p[1] + edge.tan[1] * along + edge.out[1] * 0.13,
+        edge.p[0] + edge.tan[0] * along + edge.out[0] * 0.11,
+        edge.p[1] + edge.tan[1] * along + edge.out[1] * 0.11,
       ];
-      S.box(p[0], p[1], y0 + 3.0, y0 + h - 2.8, 0.14, 0.16, edge.ang, white);
+      S.box(p[0], p[1], y0 + 3.0, y0 + h - 2.4, 0.14, 0.16, edge.ang, white);
+    }
+    if (edge.len >= 16 && (variant === 1 || variant === 2 || variant === 3)) {
+      const rp: [number, number] = [edge.mid[0] + edge.out[0] * 0.16, edge.mid[1] + edge.out[1] * 0.16];
+      lights.cool.box(rp[0], rp[1], y0 + h - 2.8, y0 + h - 2.45, edge.len * 0.68, 0.06, edge.ang, [1, 1, 1]);
     }
   }
 
-  S.prism(shrinkRing(m.ring, 0.34, m.cx, m.cz), y0 + h - 1.5, y0 + h - 0.15, silver, hex('#8d949c'), { topKind: KIND.FLAT });
-  for (const [dx, dz, w, d] of [[-3.5, -1.5, 3.2, 2.4], [3.8, 1.2, 2.8, 2.1], [0.2, 4.4, 2.2, 1.8]]) {
-    S.box(m.cx + dx, m.cz + dz, y0 + h - 0.15, y0 + h + 0.75, w, d, m.box.a, hex('#aeb6b8'));
+  if (m.area > 180) {
+    const pentRing = shrinkRing(m.ring, 0.36, m.cx, m.cz);
+    S.prism(pentRing, y0 + h - 2.0, y0 + h - 0.15, silver, hex('#9aa2ac'), { topKind: KIND.FLAT });
+    for (const [du, dv, w, d] of [[-3.4, -1.5, 3.0, 2.2], [3.6, 1.2, 2.6, 2.0]]) {
+      const [ux, uz] = localPt(m, du, dv);
+      if (boxInsideRing(ux, uz, w, d, m.box.a, pentRing, 0.2)) {
+        S.box(ux, uz, y0 + h - 0.15, y0 + h + 0.75, w, d, m.box.a, hex('#aeb6c0'));
+      }
+    }
   }
 
-  if (variant === 1) {
-    const front = m.edges.filter((edge) => edge.out[1] > 0.45).sort((a, b) => b.len - a.len)[0];
+  if (variant === 1 || variant === 2 || variant === 4) {
+    const front = m.edges.filter((edge) => edge.out[1] < -0.25 || edge.out[0] < -0.25 || edge.out[1] > 0.45)
+      .sort((a, b) => b.len - a.len)[0];
     if (front) {
       const signX = front.mid[0] + front.out[0] * 0.2;
       const signZ = front.mid[1] + front.out[1] * 0.2;
-      const signWidth = Math.min(front.len * 0.62, 26);
-      S.box(signX, signZ, y0 + h - 5.4, y0 + h - 4.95, signWidth, 0.16, front.ang, hex('#d4483e'));
-      S.box(signX, signZ, y0 + h - 5.8, y0 + h - 5.62, signWidth * 0.72, 0.16, front.ang, glass);
+      const signWidth = Math.min(front.len * 0.56, 22);
+      S.box(signX, signZ, y0 + h - 4.4, y0 + h - 3.9, signWidth, 0.16, front.ang, glass);
+      // Red Cross medical emblem on main wing crown
+      S.box(signX, signZ, y0 + h - 3.6, y0 + h - 2.2, 0.48, 0.2, front.ang, medCross);
+      S.box(signX, signZ, y0 + h - 3.15, y0 + h - 2.65, 1.45, 0.2, front.ang, medCross);
 
-      const canopyWidth = Math.min(front.len * 0.58, 24);
-      const canopyX = front.mid[0] + front.out[0] * 1.7;
-      const canopyZ = front.mid[1] + front.out[1] * 1.7;
-      S.box(canopyX, canopyZ, y0 + 3.55, y0 + 3.95, canopyWidth, 3.0, front.ang, silver);
-      for (const offset of [-canopyWidth * 0.42, 0, canopyWidth * 0.42]) {
-        const x = canopyX + front.tan[0] * offset;
-        const z = canopyZ + front.tan[1] * offset;
-        S.box(x, z, y0 + 0.2, y0 + 3.55, 0.3, 0.3, front.ang, silver);
+      if (variant === 1) {
+        const canopyWidth = Math.min(front.len * 0.52, 20);
+        const canopyX = front.mid[0] + front.out[0] * 1.5;
+        const canopyZ = front.mid[1] + front.out[1] * 1.5;
+        S.box(canopyX, canopyZ, y0 + 3.55, y0 + 3.95, canopyWidth, 2.6, front.ang, silver);
+        for (const offset of [-canopyWidth * 0.4, 0, canopyWidth * 0.4]) {
+          const x = canopyX + front.tan[0] * offset;
+          const z = canopyZ + front.tan[1] * offset;
+          S.box(x, z, y0 + 0.2, y0 + 3.55, 0.28, 0.28, front.ang, silver);
+        }
       }
     }
   }
 }
 
 function buildHospitalColonial(S: Buf, lights: LightCollector, m: RingMetrics, h: number) {
-  const yellow = hex('#e9e4d7');
-  const trim = hex('#f4f0e6');
-  const roofCol = hex('#914b3a');
+  // Historic BVTW Pháp thuộc pavilion: light architectural flat terrace deck underneath cleanly fitted terracotta wing hips
+  const wall = hex('#f0eadc');
+  const trim = hex('#f7f4ec');
+  const terraceTop = hex('#d2d6da');
+  const roofCol = hex('#9a4a36');
   const y0 = m.floorY;
 
   drawBasePlinth(S, m, 0.75, hex('#cfc4ae'), hex('#dfd7c5'), KIND.FLAT);
   S.base = m.floorRise;
   S.kind = KIND.COLONIAL;
 
-  const eaveH = h - 2.6;
-  S.prism(m.ring, y0 + 0.75, y0 + eaveH, yellow, shade(roofCol, 0.85), { topKind: KIND.TILE, parapet: 0.55 });
-  placeSafeWingHips(S, m, y0 + eaveH, 2.6, roofCol, trim, 0.35);
+  const eaveH = h - 2.5;
+  S.prism(m.ring, y0 + 0.75, y0 + eaveH, wall, terraceTop, { topKind: KIND.FLAT, parapet: 0.48 });
+
+  // Place crisp terracotta pitched roofs strictly on the historic perimeter wings (never a giant flat red slab!)
+  if (m.box.w > 90 && m.box.d > 90) {
+    S.joined(() => {
+      S.kind = KIND.TILE;
+      const wingRects: [number, number, number, number, number][] = [
+        [-29.5, -57.2, 61.0, 12.2, 2.8],
+        [-52.5, -10.2, 12.2, 73.0, 2.8],
+        [26.5, 58.2, 71.0, 11.4, 2.6],
+        [5.0, 4.0, 22.0, 12.4, 2.5],
+        [-18.2, 35.0, 10.2, 28.0, 2.4],
+      ];
+      for (const [wu, wv, ww, wd, rh] of wingRects) {
+        const [px, pz] = localPt(m, wu, wv);
+        if (boxInsideRing(px, pz, ww, wd, m.box.a, m.ring, 0.1)) {
+          S.hip(px, pz, ww, wd, m.box.a, y0 + eaveH, rh, roofCol, {
+            flare: 0.18,
+            over: 0.25,
+            fascia: 0.22,
+            fasciaCol: trim,
+            ridgeCol: hex('#e4cb86'),
+            hips: true,
+          });
+        }
+      }
+    });
+    // Skylight / ventilation monitors on the flat concrete surgical/ward terraces
+    S.kind = KIND.PLAIN;
+    for (const [su, sv, sw, sd] of [[-8, -22, 14, 7], [22, 18, 12, 8]]) {
+      const [sx, sz] = localPt(m, su, sv);
+      if (boxInsideRing(sx, sz, sw + 1, sd + 1, m.box.a, m.ring, 0.2)) {
+        S.box(sx, sz, y0 + eaveH, y0 + eaveH + 0.9, sw, sd, m.box.a, trim, { top: hex('#9cb3c4'), topKind: KIND.FLAT });
+      }
+    }
+  } else {
+    placeSafeWingHips(S, m, y0 + eaveH, 2.5, roofCol, trim, 0.3);
+  }
 
   drawEdgeColonadeDetails(S, m, y0 + 0.75, y0 + eaveH, {
     bayWidth: 4.5,
@@ -1217,11 +1508,13 @@ function buildCivicColonialComplex(
 ) {
   const trim = hex('#f6f1e4');
   const y0 = m.floorY;
+  const rectness = m.area / Math.max(1, m.box.w * m.box.d);
+  const flatTop = rectness < 0.78 ? hex('#d2cec4') : shade(roofCol, 0.85);
 
   drawBasePlinth(S, m, 0.75, hex('#c4b9a4'), hex('#dfd8c6'), KIND.FLAT);
   S.base = m.floorRise;
   S.kind = KIND.COLONIAL;
-  S.prism(m.ring, y0 + 0.75, y0 + eaveH, wallCol, shade(roofCol, 0.85), { topKind: KIND.TILE, parapet: 0.55 });
+  S.prism(m.ring, y0 + 0.75, y0 + eaveH, wallCol, flatTop, { topKind: rectness < 0.78 ? KIND.FLAT : KIND.TILE, parapet: 0.55 });
 
   drawEdgeColonadeDetails(S, m, y0 + 0.75, y0 + eaveH, {
     bayWidth: 4.5,
@@ -1708,11 +2001,13 @@ function buildHeritageMansion(S: Buf, lights: LightCollector, m: RingMetrics, h:
   const trim = hex('#f6efe0');
   const y0 = m.floorY;
   const eaveH = Math.max(2.6, h - (h < 7 ? 1.8 : 2.8));
+  const rectness = m.area / Math.max(1, m.box.w * m.box.d);
+  const flatTop = rectness < 0.78 ? hex('#d2cec4') : shade(roof, 0.85);
 
   drawBasePlinth(S, m, 0.55, hex('#bfb39c'), trim, KIND.FLAT);
   S.base = m.floorRise;
   S.kind = h < 7 ? KIND.TIMBER : KIND.COLONIAL;
-  S.prism(m.ring, y0 + 0.55, y0 + eaveH, wall, shade(roof, 0.85), { topKind: KIND.TILE });
+  S.prism(m.ring, y0 + 0.55, y0 + eaveH, wall, flatTop, { topKind: rectness < 0.78 ? KIND.FLAT : KIND.TILE });
 
   if (m.box.w >= 8 && m.box.d >= 6) {
     drawEdgeColonadeDetails(S, m, y0 + 0.55, y0 + eaveH, {
@@ -1739,10 +2034,12 @@ function buildHueShophouse(S: Buf, lights: LightCollector, m: RingMetrics, h: nu
   const trim = hex('#f8f3e6');
   const y0 = m.floorY;
   const eaveH = Math.max(3.2, h - 2.0);
+  const rectness = m.area / Math.max(1, m.box.w * m.box.d);
+  const flatTop = rectness < 0.78 ? hex('#d2cec4') : shade(roof, 0.86);
 
   S.base = m.floorRise;
   S.kind = KIND.COLONIAL;
-  S.prism(m.ring, m.baseY, y0 + eaveH, wall, shade(roof, 0.86), { topKind: KIND.TILE });
+  S.prism(m.ring, m.baseY, y0 + eaveH, wall, flatTop, { topKind: rectness < 0.78 ? KIND.FLAT : KIND.TILE });
 
   drawEdgeColonadeDetails(S, m, y0, y0 + eaveH, {
     bayWidth: 3.8,
@@ -1758,8 +2055,8 @@ function buildHueShophouse(S: Buf, lights: LightCollector, m: RingMetrics, h: nu
 }
 
 function buildSchoolColonial(S: Buf, lights: LightCollector, m: RingMetrics, h: number, variant = 0) {
-  // Trường THPT Hai Bà Trưng (vàng đất ấm #E6C27A, cửa xanh rêu #344E41, ngói nâu đỏ #8B3A2B) + ĐH Sư phạm / Nguyễn Chí Diểu / ĐH Huế / Nguyễn Trường Tộ
-  const walls = [hex('#E6C27A'), hex('#E8CA8A'), hex('#E5C687'), hex('#efd6b8')];
+  // Trường THPT Hai Bà Trưng (hồng phấn ấm / vàng kem #E6C27A, cửa xanh rêu #344E41, ngói nâu đỏ #8B3A2B) + ĐH Sư phạm / Nguyễn Chí Diểu / ĐH Huế / Nguyễn Trường Tộ
+  const walls = [hex('#F0D2BD'), hex('#E8CA8A'), hex('#E5C687'), hex('#efd6b8')];
   const roofs = [hex('#8B3A2B'), hex('#8B3A2B'), hex('#943B2E'), hex('#8e4434')];
   const shutters = [hex('#344E41'), hex('#344E41'), hex('#2D4A3E'), hex('#2b4a3c')];
   const awnings = [hex('#344E41'), hex('#344E41'), hex('#265b82'), hex('#7c3832')];
@@ -1767,14 +2064,16 @@ function buildSchoolColonial(S: Buf, lights: LightCollector, m: RingMetrics, h: 
   const roof = roofs[variant % roofs.length];
   const shutter = shutters[variant % shutters.length];
   const awning = awnings[variant % awnings.length];
-  const trim = hex('#F4F1DE');
+  const trim = hex('#F6F1E2');
   const y0 = m.floorY;
-  const eaveH = Math.max(6.5, h - 3.0);
+  const eaveH = Math.max(6.2, h - 2.8);
+  const rectness = m.area / Math.max(1, m.box.w * m.box.d);
+  const flatTop = rectness < 0.78 ? hex('#d2cec4') : shade(roof, 0.85);
 
   drawBasePlinth(S, m, 0.65, hex('#bfb39f'), hex('#dfd6c5'), KIND.FLAT);
   S.base = m.floorRise;
   S.kind = KIND.COLONIAL;
-  S.prism(m.ring, y0 + 0.65, y0 + eaveH, wall, shade(roof, 0.85), { topKind: KIND.TILE });
+  S.prism(m.ring, y0 + 0.65, y0 + eaveH, wall, flatTop, { topKind: rectness < 0.78 ? KIND.FLAT : KIND.TILE });
 
   drawEdgeColonadeDetails(S, m, y0 + 0.65, y0 + eaveH, {
     bayWidth: 4.2,
@@ -1787,115 +2086,128 @@ function buildSchoolColonial(S: Buf, lights: LightCollector, m: RingMetrics, h: 
     floodLight: lights.warm,
   });
 
-  placeSafeWingHips(S, m, y0 + eaveH, 3.0, roof, trim, 0.28);
+  placeSafeWingHips(S, m, y0 + eaveH, 2.8, roof, trim, 0.25);
 
-  // Signature central clock gable pediment on Hai Bà Trưng Nhà hiệu bộ / ĐH Huế 03 Lê Lợi
-  if ((variant === 0 || variant === 3) && boxInsideRing(m.cx, m.cz, 7.5, 5.5, m.box.a, m.ring, 0.3)) {
+  // Symmetric heritage clock pavilion on Hai Bà Trưng Nhà hiệu bộ / ĐH Huế 03 Lê Lợi
+  if ((variant === 0 || variant === 3) && boxInsideRing(m.cx, m.cz, 5.2, 5.2, m.box.a, m.ring, 0.2)) {
     const clockGreen = hex('#243846');
     const clockGold = hex('#e6b83e');
     S.kind = KIND.PLAIN;
-    S.box(m.cx, m.cz, y0 + eaveH, y0 + eaveH + 2.8, 6.2, 4.4, m.box.a, trim);
-    S.box(m.cx, m.cz, y0 + eaveH + 0.7, y0 + eaveH + 2.1, 1.5, 4.5, m.box.a, clockGreen);
-    lights.gold.box(m.cx, m.cz, y0 + eaveH + 0.85, y0 + eaveH + 1.95, 1.2, 4.54, m.box.a, [1, 1, 1]);
-
+    S.box(m.cx, m.cz, y0 + eaveH, y0 + eaveH + 2.6, 4.4, 4.4, m.box.a, trim);
+    S.box(m.cx, m.cz, y0 + eaveH + 0.65, y0 + eaveH + 2.0, 4.5, 1.5, m.box.a, clockGreen);
+    S.box(m.cx, m.cz, y0 + eaveH + 0.65, y0 + eaveH + 2.0, 1.5, 4.5, m.box.a, clockGreen);
+    S.box(m.cx, m.cz, y0 + eaveH + 2.6, y0 + eaveH + 3.0, 4.9, 4.9, m.box.a, roof);
+    lights.gold.box(m.cx, m.cz, y0 + eaveH + 0.85, y0 + eaveH + 1.85, 4.54, 1.2, m.box.a, [1, 1, 1]);
+    lights.gold.box(m.cx, m.cz, y0 + eaveH + 0.85, y0 + eaveH + 1.85, 1.2, 4.54, m.box.a, [1, 1, 1]);
     if (variant === 0) {
-      // Hai Bà Trưng's main H-shaped roofline gets a stronger heritage pavilion:
-      // ochre pilasters, a moss-green clock face and two gold clock hands.
-      for (const offset of [-2.9, 2.9]) {
-        const [px, pz] = localPt(m, offset, 0);
-        if (boxInsideRing(px, pz, 0.8, 0.8, m.box.a, m.ring, 0.2)) {
-          S.box(px, pz, y0 + eaveH + 0.2, y0 + eaveH + 2.55, 0.46, 4.62, m.box.a, trim);
-        }
-      }
-      S.box(m.cx, m.cz, y0 + eaveH + 0.64, y0 + eaveH + 0.86, 1.18, 4.56, m.box.a, clockGold);
-      S.box(m.cx, m.cz, y0 + eaveH + 1.32, y0 + eaveH + 1.88, 0.18, 3.72, m.box.a, clockGold);
-      S.box(m.cx, m.cz, y0 + eaveH + 1.82, y0 + eaveH + 2.02, 0.42, 3.72, m.box.a, clockGold);
-      S.box(m.cx, m.cz, y0 + eaveH - 1.1, y0 + eaveH - 0.82, 7.8, 4.58, m.box.a, trim);
+      S.box(m.cx, m.cz, y0 + eaveH + 1.25, y0 + eaveH + 1.45, 4.56, 0.2, m.box.a, clockGold);
+      S.box(m.cx, m.cz, y0 + eaveH + 1.25, y0 + eaveH + 1.45, 0.2, 4.56, m.box.a, clockGold);
     }
   }
 }
 
-function buildHaiBaTrungEntrance(S: Buf) {
-  const angle = -2.289;
-  const boundaryX = -340.2;
-  const boundaryZ = 933.8;
-  const cx = boundaryX + Math.sin(angle) * 1.3;
-  const cz = boundaryZ - Math.cos(angle) * 1.3;
-  const y0 = groundHeightAt(cx, cz);
-  const rose = hex('#ad6865');
-  const pale = hex('#e8e5d9');
-  const sign = hex('#c9d8c8');
-  const iron = hex('#59615f');
-  const flag = hex('#c92c35');
-  const lettering = hex('#53615a');
-  const cos = Math.cos(angle), sin = Math.sin(angle);
-  const point = (u: number, v: number): [number, number] => [
-    cx + u * cos - v * sin,
-    cz + u * sin + v * cos,
+function buildHaiBaTrungEntrance(S: Buf, lights: LightCollector, group: THREE.Group) {
+  // Cổng Trường THPT Hai Bà Trưng (14 Lê Lợi) facing NW (-u) cleanly along Đường Lê Lợi
+  const originX = -466.34;
+  const originZ = 817.50;
+  const hbtAng = 0.8476; // u = +SE into campus, -u = NW onto Lê Lợi; v = SW->NE along Lê Lợi
+  const ux = Math.cos(hbtAng), uz = Math.sin(hbtAng);
+  const vx = -uz, vz = ux;
+  const fenceAng = hbtAng + Math.PI / 2; // box length runs along v (parallel to Lê Lợi)
+  const pt = (u: number, v: number): [number, number] => [
+    originX + ux * u + vx * v,
+    originZ + uz * u + vz * v,
   ];
 
-  S.base = y0 - LAND_Y;
+  const gateU = -33.8; // 4.2m inside Lê Lợi SE asphalt edge (-38.0)
+  const gateV = 34.0;
+  const dustyRose = hex('#C9827C');
+  const cream = hex('#F4EFE2');
+  const emerald = hex('#2B5B4A');
+  const iron = hex('#3F4A46');
+  const roofTile = hex('#8E3B2E');
+  const gold = hex('#E5BF58');
+  const flagRed = hex('#D42428');
+
   S.kind = KIND.PLAIN;
-  for (const u of [-5.2, 5.2]) {
-    const [px, pz] = point(u, 0);
-    S.box(px, pz, y0, y0 + 4.3, 0.9, 0.9, angle, rose);
-    S.box(px, pz, y0 + 4.3, y0 + 4.55, 1.1, 1.05, angle, rose);
-  }
-  S.box(cx, cz, y0 + 3.95, y0 + 4.4, 11.1, 0.65, angle, rose);
-  S.box(cx, cz, y0 + 3.15, y0 + 3.85, 6.8, 0.16, angle, sign);
 
-  const glyphs: Record<string, string[]> = {
-    A: ['010', '101', '111', '101', '101'],
-    B: ['110', '101', '110', '101', '110'],
-    G: ['011', '100', '101', '101', '011'],
-    H: ['101', '101', '111', '101', '101'],
-    I: ['111', '010', '010', '010', '111'],
-    N: ['101', '111', '111', '111', '101'],
-    R: ['110', '101', '110', '101', '101'],
-    T: ['111', '010', '010', '010', '010'],
-    U: ['101', '101', '101', '101', '111'],
-  };
-  const signText = 'HAI BA TRUNG';
-  const advance = 0.46;
-  const space = 0.24;
-  const textWidth = [...signText].reduce((width, char) => width + (char === ' ' ? space : advance), 0) - advance + 0.36;
-  let cursor = -textWidth / 2;
-  for (const char of signText) {
-    if (char === ' ') {
-      cursor += space;
-      continue;
-    }
-    const rows = glyphs[char];
-    for (let row = 0; row < rows.length; row++) {
-      for (let col = 0; col < rows[row].length; col++) {
-        if (rows[row][col] !== '1') continue;
-        const [px, pz] = point(cursor + col * 0.12 + 0.06, 0.12);
-        const py = y0 + 3.66 - row * 0.095;
-        S.box(px, pz, py, py + 0.075, 0.09, 0.04, angle, lettering);
-      }
-    }
-    cursor += advance;
+  // Quad monumental piers framing central vehicle arch + twin pedestrian side arches
+  for (const dv of [-8.2, -4.4, 4.4, 8.2]) {
+    const [px, pz] = pt(gateU, gateV + dv);
+    const py = groundHeightAt(px, pz);
+    const isMain = Math.abs(dv) < 5.0;
+    const pw = isMain ? 1.05 : 0.88;
+    const ph = isMain ? 5.15 : 3.95;
+    S.box(px, pz, py - 0.1, py + ph, pw, pw, fenceAng, dustyRose);
+    S.box(px, pz, py + ph, py + ph + 0.32, pw + 0.24, pw + 0.24, fenceAng, cream);
+    S.cyl(px, pz, py + ph + 0.32, py + ph + 0.78, 0.22, 0.08, 8, gold);
   }
 
-  for (const side of [-1, 1]) {
-    const mid = side * 11.35;
-    const [mx, mz] = point(mid, 0);
-    S.box(mx, mz, y0 + 0.25, y0 + 0.75, 12.3, 0.6, angle, rose);
-    S.box(mx, mz, y0 + 1.35, y0 + 1.55, 12.3, 0.65, angle, pale);
-    for (let i = 0; i < 10; i++) {
-      const [bx, bz] = point(side * (6.2 + i * 1.1), 0);
-      S.box(bx, bz, y0 + 0.75, y0 + 1.35, 0.3, 0.36, angle, pale);
-    }
-    const [ex, ez] = point(side * 17.8, 0);
-    S.box(ex, ez, y0, y0 + 2.0, 0.75, 0.8, angle, rose);
-    S.box(ex, ez, y0 + 2.0, y0 + 2.2, 0.95, 0.95, angle, rose);
+  const [gCx, gCz] = pt(gateU, gateV);
+  const gCy = groundHeightAt(gCx, gCz);
+  // Side arch lintels
+  for (const sv of [-6.3, 6.3]) {
+    const [ax, az] = pt(gateU, gateV + sv);
+    S.box(ax, az, gCy + 3.1, gCy + 3.9, 3.6, 0.62, fenceAng, dustyRose);
+    S.box(ax, az, gCy + 3.9, gCy + 4.15, 3.8, 0.72, fenceAng, cream);
   }
+  // Main portal header beam + emerald frieze + pitched Huế tile canopy
+  S.box(gCx, gCz, gCy + 4.25, gCy + 5.2, 9.6, 0.78, fenceAng, dustyRose);
+  S.box(gCx, gCz, gCy + 4.35, gCy + 5.1, 7.6, 0.84, fenceAng, emerald);
+  S.kind = KIND.TILE;
+  S.hip(gCx, gCz, 10.6, 2.0, fenceAng, gCy + 5.2, 1.25, roofTile, {
+    flare: 0.14, over: 0.3, fascia: 0.16, fasciaCol: cream, ridgeCol: gold, hips: true,
+  });
+  S.kind = KIND.PLAIN;
+  lights.gold.box(gCx, gCz, gCy + 4.2, gCy + 4.4, 8.8, 0.88, fenceAng, [1, 1, 1]);
 
-  const [poleX, poleZ] = point(0, -3.4);
-  S.box(poleX, poleZ, y0 + 4.55, y0 + 10.2, 0.12, 0.12, angle, iron);
-  const [flagX, flagZ] = point(0.9, -3.4);
-  S.box(flagX, flagZ, y0 + 8.7, y0 + 9.9, 1.6, 0.06, angle, flag);
-  S.base = 0;
+  // Signboard facing NW onto Lê Lợi (-ux, -uz)
+  const [sx, sz] = pt(gateU - 0.44, gateV);
+  const hbtTex = makeSignCanvasTexture(
+    '#235140',
+    '#e8dec8',
+    '#fff8ea',
+    ['TRƯỜNG THPT HAI BÀ TRƯNG', '14 LÊ LỢI • THÀNH PHỐ HUẾ'],
+    '#f2cb64',
+  );
+  addOrientedSignPlane(group, sx, gCy + 4.72, sz, -ux, -uz, 7.2, 0.82, hbtTex);
+
+  // Ground-anchored flagpole cleanly inside courtyard behind the main gate
+  const [poleX, poleZ] = pt(-27.5, gateV);
+  const poleY = groundHeightAt(poleX, poleZ);
+  S.cyl(poleX, poleZ, poleY - 0.1, poleY + 0.55, 0.55, 0.45, 8, cream);
+  S.cyl(poleX, poleZ, poleY + 0.55, poleY + 10.4, 0.08, 0.045, 8, hex('#e2e6ea'));
+  const [flagX, flagZ] = pt(-27.5, gateV + 0.9);
+  S.box(flagX, flagZ, poleY + 8.95, poleY + 10.15, 1.8, 0.06, fenceAng, flagRed);
+
+  // Flanking dusty-rose & ivory balustrade fence along Lê Lợi (v ∈ [-14, 25.2] and [42.8, 96])
+  const fenceRuns: [number, number][] = [
+    [-14.0, gateV - 8.8],
+    [gateV + 8.8, 96.0],
+  ];
+  for (const [v0, v1] of fenceRuns) {
+    const midV = (v0 + v1) * 0.5;
+    const len = v1 - v0;
+    const [fx, fz] = pt(gateU, midV);
+    const fy = groundHeightAt(fx, fz);
+    S.box(fx, fz, fy - 0.1, fy + 0.68, len, 0.44, fenceAng, dustyRose);
+    S.box(fx, fz, fy + 0.68, fy + 0.84, len, 0.52, fenceAng, cream);
+    S.box(fx, fz, fy + 1.82, fy + 1.96, len, 0.12, fenceAng, iron);
+    S.box(fx, fz, fy + 1.12, fy + 1.22, len, 0.1, fenceAng, iron);
+    for (let v = v0 + 1.2; v <= v1 - 1.0; v += 2.2) {
+      const [bx, bz] = pt(gateU, v);
+      S.box(bx, bz, fy + 0.84, fy + 1.96, 0.09, 0.09, fenceAng, iron);
+    }
+    const piers = Math.max(2, Math.round(len / 9.2));
+    for (let k = 0; k <= piers; k++) {
+      const pv = v0 + (len * k) / piers;
+      const [px, pz] = pt(gateU, pv);
+      const py = groundHeightAt(px, pz);
+      S.box(px, pz, py - 0.1, py + 2.35, 0.64, 0.64, fenceAng, dustyRose);
+      S.box(px, pz, py + 2.35, py + 2.55, 0.78, 0.78, fenceAng, cream);
+      lights.warm.box(px, pz, py + 2.55, py + 2.82, 0.3, 0.3, fenceAng, [1, 1, 1]);
+    }
+  }
 }
 
 function buildSchoolShed(S: Buf, m: RingMetrics) {
@@ -2146,6 +2458,93 @@ function buildTuHieuHall(S: Buf, lights: LightCollector, m: RingMetrics, h: numb
   placeSafeWingHips(S, m, y0 + eaveH, 2.5, darkTile, trim, 0.3);
 }
 
+function buildMarketHall(S: Buf, lights: LightCollector, m: RingMetrics, h: number, variant = 0) {
+  // Traditional Huế market halls (Chợ An Cựu, Bến Ngự, Vỹ Dạ, Phú Bình, Trường An) with vibrant awnings & clerestory pitched roof
+  const wall = hex('#F3DE9D');
+  const trim = hex('#FAF3E2');
+  const awnings = [hex('#1C6D58'), hex('#B83A2E'), hex('#1A5B96')];
+  const roofs = [hex('#B44D36'), hex('#2F5F82'), hex('#9A4432')];
+  const awning = awnings[variant % awnings.length];
+  const roof = roofs[variant % roofs.length];
+  const y0 = m.floorY;
+  const eaveH = Math.max(4.8, h - 2.6);
+  const rectness = m.area / Math.max(1, m.box.w * m.box.d);
+
+  drawBasePlinth(S, m, 0.5, hex('#BFB49E'), trim, KIND.FLAT);
+  S.base = m.floorRise;
+  S.kind = KIND.COLONIAL;
+  S.prism(m.ring, y0 + 0.5, y0 + eaveH, wall, rectness < 0.78 ? hex('#d2cec4') : shade(roof, 0.86), {
+    topKind: rectness < 0.78 ? KIND.FLAT : KIND.TILE,
+  });
+
+  drawEdgeColonadeDetails(S, m, y0 + 0.5, y0 + eaveH, {
+    bayWidth: 3.8,
+    pilasterCol: trim,
+    shutterCol: hex('#374942'),
+    trimCol: trim,
+    awningCol: awning,
+    floors: Math.max(1, Math.round((eaveH - 0.5) / 3.8)),
+    arcadeH: Math.min(3.8, eaveH - 0.6),
+    floodLight: lights.warm,
+  });
+
+  placeSafeWingHips(S, m, y0 + eaveH, 2.5, roof, trim, 0.35);
+
+  // Raised ventilated market clerestory ridge lantern wholly above main roof eave/ridge
+  if (boxInsideRing(m.cx, m.cz, m.box.w * 0.45, m.box.d * 0.35, m.box.a, m.ring, 0.3)) {
+    const clW = Math.min(26, m.box.w * 0.42);
+    const clD = Math.min(10, m.box.d * 0.32);
+    S.kind = KIND.PLAIN;
+    S.box(m.cx, m.cz, y0 + eaveH + 1.4, y0 + eaveH + 2.85, clW, clD, m.box.a, trim);
+    S.kind = KIND.TILE;
+    S.hip(m.cx, m.cz, clW + 1.0, clD + 1.0, m.box.a, y0 + eaveH + 2.85, 1.4, roof, {
+      flare: 0.16, over: 0.3, fascia: 0.14, fasciaCol: trim, ridgeCol: hex('#ecd27c'), hips: true,
+    });
+  }
+}
+
+function buildMuseumPavilion(S: Buf, lights: LightCollector, m: RingMetrics, h: number, variant = 0) {
+  // Bảo tàng Hồ Chí Minh (0) & Tàng Thư Lâu (1)
+  const wall = variant === 1 ? hex('#EAD18C') : hex('#F2EAD7');
+  const trim = hex('#FAF5E8');
+  const pilaster = variant === 1 ? hex('#8A3228') : hex('#9E4232');
+  const roof = variant === 1 ? hex('#4B525A') : hex('#984230');
+  const gold = hex('#E7C45A');
+  const y0 = m.floorY;
+  const eaveH = Math.max(4.5, h - 3.0);
+  const rectness = m.area / Math.max(1, m.box.w * m.box.d);
+
+  drawBasePlinth(S, m, 0.75, hex('#C4B9A2'), trim, KIND.FLAT);
+  S.base = m.floorRise;
+  S.kind = KIND.CIVIC;
+  S.prism(m.ring, y0 + 0.75, y0 + eaveH, wall, rectness < 0.78 ? hex('#d2cec4') : shade(roof, 0.85), {
+    topKind: rectness < 0.78 ? KIND.FLAT : KIND.TILE,
+  });
+
+  drawEdgeColonadeDetails(S, m, y0 + 0.75, y0 + eaveH, {
+    bayWidth: 4.0,
+    pilasterCol: pilaster,
+    shutterCol: hex('#3A2920'),
+    trimCol: trim,
+    floors: Math.max(1, Math.round((eaveH - 0.7) / 3.8)),
+    arcadeH: Math.min(3.8, eaveH - 0.7),
+    floodLight: lights.gold,
+  });
+
+  placeSafeWingHips(S, m, y0 + eaveH, 2.2, roof, trim, 0.35);
+
+  if (boxInsideRing(m.cx, m.cz, m.box.w * 0.56, m.box.d * 0.56, m.box.a, m.ring, 0.25)) {
+    S.kind = KIND.PLAIN;
+    S.box(m.cx, m.cz, y0 + eaveH + 1.2, y0 + eaveH + 2.55, m.box.w * 0.46, m.box.d * 0.46, m.box.a, wall);
+    S.joined(() => {
+      S.kind = KIND.TILE;
+      S.hip(m.cx, m.cz, m.box.w * 0.52, m.box.d * 0.52, m.box.a, y0 + eaveH + 2.55, 2.0, shade(roof, 1.04), {
+        flare: 0.38, over: 0.5, fascia: 0.2, fasciaCol: trim, ridgeCol: gold, hips: true,
+      });
+    });
+  }
+}
+
 // ---------------- Tower variant palettes (8 vibrant Huế commercial/hotel styles) ----------------
 const TOWER_PALETTES = [
   { podiumCol: hex('#d8cbb2'), glassCol: hex('#486a84'), pierCol: hex('#eee6d6'), mullionCol: hex('#aebbc7'), crownCol: hex('#2b323b'), accentCol: hex('#c99438'), glowColor: 'gold' as const },
@@ -2158,7 +2557,7 @@ const TOWER_PALETTES = [
   { podiumCol: hex('#e4cbb8'), glassCol: hex('#4e647a'), pierCol: hex('#f4e8dc'), mullionCol: hex('#c4a48e'), crownCol: hex('#48342e'), accentCol: hex('#c45e3c'), glowColor: 'warm' as const },
 ];
 
-function buildOneCentral(S: Buf, lights: LightCollector, spec: CentralSpec, rawRing: number[][]) {
+function buildOneCentral(S: Buf, lights: LightCollector, spec: CentralSpec, rawRing: number[][], group: THREE.Group) {
   const m = ringMetrics(rawRing);
   if (m.area < 20) return;
 
@@ -2172,7 +2571,7 @@ function buildOneCentral(S: Buf, lights: LightCollector, spec: CentralSpec, rawR
     case 'truong_tien_plaza': buildTruongTienPlaza(S, lights, m); break;
     case 'post_office': buildPostOffice(S, lights, m); break;
     case 'learning_center': buildLearningCenter(S, lights, m); break;
-    case 'city_hall': buildCityHall(S, lights, m); break;
+    case 'city_hall': buildCityHall(S, lights, m, group); break;
     case 'cultural_hall': buildCulturalHall(S, lights, m); break;
     case 'muong_thanh': buildMuongThanh(S, lights, m); break;
     case 'century_riverside': buildCenturyRiverside(S, lights, m); break;
@@ -2243,6 +2642,8 @@ function buildOneCentral(S: Buf, lights: LightCollector, spec: CentralSpec, rawR
     case 'avd_civic': buildAvdCivic(S, lights, m, spec.h || 24, spec.variant || 0); break;
     case 'music_academy': buildMusicAcademy(S, lights, m, spec.h || 16, spec.variant || 0); break;
     case 'tu_hieu_hall': buildTuHieuHall(S, lights, m, spec.h || 7.5); break;
+    case 'market_hall': buildMarketHall(S, lights, m, spec.h || 9.5, spec.variant || 0); break;
+    case 'museum_pavilion': buildMuseumPavilion(S, lights, m, spec.h || 9.5, spec.variant || 0); break;
     case 'glass_tower': {
       const pal = TOWER_PALETTES[(spec.variant || 0) % TOWER_PALETTES.length];
       drawCentralGlassTower(S, lights, m, spec.h || 42, {
@@ -2273,7 +2674,9 @@ function buildOneCentral(S: Buf, lights: LightCollector, spec: CentralSpec, rawR
     spec.kind === 'pagoda_hall' ||
     spec.kind === 'stadium_stand' ||
     spec.kind === 'avd_civic' ||
-    spec.kind === 'music_academy'
+    spec.kind === 'music_academy' ||
+    spec.kind === 'market_hall' ||
+    spec.kind === 'museum_pavilion'
   ) {
     for (let v = startVert; v < S.n; v++) S.knd[v] |= KIND_FLOOD;
   }
@@ -2292,7 +2695,7 @@ export function buildCentralBuildings(data: any, S: Buf, group: THREE.Group) {
     seen.add(spec.id);
     const n0 = S.n;
     try {
-      buildOneCentral(S, lights, spec, ring);
+      buildOneCentral(S, lights, spec, ring, group);
     } catch (err) {
       S.n = n0;
       console.warn(`central building ${spec.id} skipped:`, err);
@@ -2302,7 +2705,7 @@ export function buildCentralBuildings(data: any, S: Buf, group: THREE.Group) {
     S.mark = 0;
   }
 
-  buildHaiBaTrungEntrance(S);
+  buildHaiBaTrungEntrance(S, lights, group);
 
   // BVTW Huế elevated glazed medical skybridges linking modern treatment towers
   {
@@ -2332,59 +2735,6 @@ export function buildCentralBuildings(data: any, S: Buf, group: THREE.Group) {
     }
     S.kind = KIND.PLAIN;
     S.base = 0;
-
-    // Cổng chính và hệ thống rào khang trang cho Bệnh viện Trung ương Huế (16 Lê Lợi)
-    const bvStone = hex('#e2ded4');
-    const bvPillar = hex('#d2cca8');
-    const bvIron = hex('#2b3432');
-    const bvSign = hex('#16303d');
-    const bvGold = hex('#f2c438');
-    const bvRoof = hex('#8c3b2e');
-    const bvGateRing: [number, number][] = [
-      [-290, 620], [-76, 620], [-76, 950], [-290, 950],
-    ];
-    for (let i = 0; i < bvGateRing.length; i++) {
-      const a = bvGateRing[i];
-      const b = bvGateRing[(i + 1) % bvGateRing.length];
-      const dx = b[0] - a[0];
-      const dz = b[1] - a[1];
-      const span = Math.hypot(dx, dz);
-      const mx = (a[0] + b[0]) * 0.5;
-      const mz = (a[1] + b[1]) * 0.5;
-      const angle = Math.atan2(dz, dx);
-      const baseY = groundHeightAt(mx, mz);
-      S.base = baseY - LAND_Y;
-      S.box(mx, mz, baseY + 0.3, baseY + 0.8, span, 0.32, angle, bvStone);
-      S.box(mx, mz, baseY + 0.8, baseY + 2.3, span, 0.16, angle, bvIron);
-      for (let u = -span * 0.5; u <= span * 0.5; u += 6.5) {
-        if (i === 0 && Math.abs(mx + Math.cos(angle) * u - (-112)) < 11) continue;
-        const px = mx + Math.cos(angle) * u;
-        const pz = mz + Math.sin(angle) * u;
-        S.box(px, pz, baseY + 0.8, baseY + 2.55, 0.28, 0.28, angle, bvPillar);
-        S.box(px, pz, baseY + 2.55, baseY + 2.8, 0.38, 0.38, angle, bvStone);
-        S.box(px, pz, baseY + 2.8, baseY + 2.95, 0.2, 0.2, angle, bvGold);
-      }
-    }
-
-    // Grand Monumental Entrance Gate facing Lê Lợi (-112, 620)
-    const gateX = -112, gateZ = 620, gateAngle = 0;
-    const gpy = groundHeightAt(gateX, gateZ);
-    for (const side of [-1, 1]) {
-      const px = gateX + side * 8.0;
-      S.box(px, gateZ, gpy, gpy + 5.8, 1.4, 1.4, gateAngle, bvPillar);
-      S.box(px, gateZ, gpy + 5.8, gpy + 6.3, 1.7, 1.6, gateAngle, bvStone);
-      S.box(px, gateZ, gpy + 6.3, gpy + 6.6, 0.9, 0.9, gateAngle, bvGold);
-    }
-    S.box(gateX, gateZ, gpy + 5.0, gpy + 5.9, 17.4, 1.0, gateAngle, bvSign);
-    S.box(gateX, gateZ, gpy + 5.3, gpy + 5.7, 14.5, 0.24, gateAngle, bvGold);
-    S.box(gateX, gateZ, gpy + 5.9, gpy + 6.8, 8.5, 0.8, gateAngle, bvStone);
-    S.box(gateX, gateZ, gpy + 6.8, gpy + 7.3, 7.5, 0.5, gateAngle, bvRoof);
-
-    S.box(gateX - 5.8, gateZ, gpy + 0.8, gpy + 3.2, 4.4, 0.16, gateAngle, bvIron);
-    S.box(gateX + 5.8, gateZ, gpy + 0.8, gpy + 3.2, 4.4, 0.16, gateAngle, bvIron);
-
-    S.box(gateX - 11.5, gateZ + 2.5, gpy, gpy + 3.0, 3.2, 3.2, gateAngle, bvStone);
-    S.box(gateX - 11.5, gateZ + 2.5, gpy + 3.0, gpy + 3.6, 3.6, 3.6, gateAngle, bvRoof);
 
     S.base = 0;
   }

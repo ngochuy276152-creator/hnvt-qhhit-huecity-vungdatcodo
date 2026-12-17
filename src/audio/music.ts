@@ -3,28 +3,156 @@ import { audios, type HueMediaItem } from 'virtual:hue-media';
 /**
  * Background music & ambient soundscape controller for Huế City Explorer.
  *
- * Plays audio files placed in the `AMTHANH/` folder (discovered via `virtual:hue-media`)
- * and provides built-in procedural Web Audio Huế soundscapes so music selection and
- * volume controls always work cleanly without missing-file errors.
+ * Combines:
+ *  - Local audio files in `AMTHANH/` (`source: 'file'`)
+ *  - YouTube Huế songs & royal court / folk heritage audio (`source: 'youtube'`)
+ *  - Built-in procedural Web Audio Huế soundscapes (`source: 'synth'`)
  */
+
+export type MusicGroup = 'system' | 'file' | 'songs' | 'heritage' | 'synth';
 
 export interface MusicTrackOption {
   id: string;
   labelVi: string;
   labelEn: string;
-  source: 'off' | 'file' | 'synth';
+  source: 'off' | 'file' | 'youtube' | 'synth';
+  group: MusicGroup;
   url?: string;
+  ytId?: string;
+  channel?: string;
 }
 
 const STORAGE_TRACK_KEY = 'hue-music-track';
 const STORAGE_VOL_KEY = 'hue-music-vol';
 const STORAGE_MUTED_KEY = 'hue-music-muted';
 
+const YOUTUBE_MUSIC_TRACKS: MusicTrackOption[] = [
+  // Ca khúc xứ Huế (Songs)
+  {
+    id: 'yt:aRjg6oSrY7U',
+    labelVi: 'Nàng Thơ Xứ Huế — Thùy Chi',
+    labelEn: 'Nàng Thơ Xứ Huế — Thùy Chi',
+    source: 'youtube',
+    group: 'songs',
+    ytId: 'aRjg6oSrY7U',
+    channel: 'THÙY CHI OFFICIAL',
+  },
+  {
+    id: 'yt:YbyMFs4lI-k',
+    labelVi: 'Huế Tình Yêu Của Tôi — Vân Khánh',
+    labelEn: 'Huế Tình Yêu Của Tôi — Vân Khánh',
+    source: 'youtube',
+    group: 'songs',
+    ytId: 'YbyMFs4lI-k',
+    channel: 'Ca Sĩ Vân Khánh',
+  },
+  {
+    id: 'yt:GeolmbjYsOY',
+    labelVi: 'Một Câu Hò Sông Hương — Thảo Nguyên Bolero',
+    labelEn: 'Một Câu Hò Sông Hương — Thảo Nguyên Bolero',
+    source: 'youtube',
+    group: 'songs',
+    ytId: 'GeolmbjYsOY',
+    channel: 'Thảo Nguyên Bolero',
+  },
+  {
+    id: 'yt:CgtEKBEQlm8',
+    labelVi: 'Huế Xưa — Phan Ý Linh',
+    labelEn: 'Huế Xưa — Phan Ý Linh',
+    source: 'youtube',
+    group: 'songs',
+    ytId: 'CgtEKBEQlm8',
+    channel: 'Ý Linh Official',
+  },
+  {
+    id: 'yt:Fz52jaFmdrM',
+    labelVi: 'Thương Về Cố Đô — Kim Chi',
+    labelEn: 'Thương Về Cố Đô — Kim Chi',
+    source: 'youtube',
+    group: 'songs',
+    ytId: 'Fz52jaFmdrM',
+    channel: 'Hoanhon Music',
+  },
+  {
+    id: 'yt:liIMMqRV8Xw',
+    labelVi: 'Chiều Trên Phá Tam Giang — Khánh Ly',
+    labelEn: 'Chiều Trên Phá Tam Giang — Khánh Ly',
+    source: 'youtube',
+    group: 'songs',
+    ytId: 'liIMMqRV8Xw',
+    channel: 'Ca Sĩ Khánh Ly',
+  },
+  // Nhã nhạc, Múa cung đình & Ca Huế (Heritage Court & Folk Music)
+  {
+    id: 'yt:FTsb1zlnj7o',
+    labelVi: 'Hòa tấu Ca Huế: Lưu thủy, Kim tiền, Xuân phong, Long hổ',
+    labelEn: 'Ca Huế Ensemble: Lưu thủy, Kim tiền, Xuân phong, Long hổ',
+    source: 'youtube',
+    group: 'heritage',
+    ytId: 'FTsb1zlnj7o',
+    channel: 'HUE CAPITAL',
+  },
+  {
+    id: 'yt:QQvo73507_I',
+    labelVi: 'Ca Huế Trên Sông Hương (Thuyền Rồng)',
+    labelEn: 'Ca Huế on the Perfume River (Dragon Boat)',
+    source: 'youtube',
+    group: 'heritage',
+    ytId: 'QQvo73507_I',
+    channel: 'Phuong Nguyen',
+  },
+  {
+    id: 'yt:YsYaqev7OIE',
+    labelVi: 'Nhã Nhạc Cung Đình Huế (Di sản UNESCO)',
+    labelEn: 'Huế Royal Court Music (Nhã Nhạc UNESCO)',
+    source: 'youtube',
+    group: 'heritage',
+    ytId: 'YsYaqev7OIE',
+    channel: '1001 Sắc thái Việt',
+  },
+  {
+    id: 'yt:tz9cz99KV14',
+    labelVi: 'Nhã Nhạc Cung Đình Huế Đương Đại',
+    labelEn: 'Huế Royal Court Music — Contemporary Stage',
+    source: 'youtube',
+    group: 'heritage',
+    ytId: 'tz9cz99KV14',
+    channel: 'Miss Cosmo',
+  },
+  {
+    id: 'yt:MIcOmPBn42Q',
+    labelVi: 'Lục Cúng Hoa Đăng — Duyệt Thị Đường',
+    labelEn: 'Lục Cúng Hoa Đăng — Duyệt Thị Đường Royal Theatre',
+    source: 'youtube',
+    group: 'heritage',
+    ytId: 'MIcOmPBn42Q',
+    channel: 'THU PHƯƠNG OFFICIAL',
+  },
+  {
+    id: 'yt:kiuLkdrb4FA',
+    labelVi: 'Múa Cung Đình Huế — Nhạc lễ truyền thống',
+    labelEn: 'Huế Royal Court Dance & Ceremonial Music',
+    source: 'youtube',
+    group: 'heritage',
+    ytId: 'kiuLkdrb4FA',
+    channel: 'VŨ ĐOÀN SWING - HUẾ',
+  },
+  {
+    id: 'yt:ivIwXhZQaKo',
+    labelVi: 'Ca Huế Trên Sông Hương (Thính phòng)',
+    labelEn: 'Ca Huế Chamber Folk Music on the River',
+    source: 'youtube',
+    group: 'heritage',
+    ytId: 'ivIwXhZQaKo',
+    channel: 'Sao media',
+  },
+];
+
 const BUILTIN_TRACKS: MusicTrackOption[] = [
-  { id: 'off', labelVi: 'Tắt nhạc nền', labelEn: 'Music off', source: 'off' },
-  { id: 'synth:nhanhac', labelVi: 'Nhã nhạc & Chuông chùa', labelEn: 'Court chimes & temple bell', source: 'synth' },
-  { id: 'synth:river', labelVi: 'Sóng nước Sông Hương', labelEn: 'Perfume River breeze', source: 'synth' },
-  { id: 'synth:rain', labelVi: 'Mưa rơi Cố đô', labelEn: 'Imperial City rain', source: 'synth' },
+  { id: 'off', labelVi: 'Tắt nhạc nền', labelEn: 'Music off', source: 'off', group: 'system' },
+  { id: 'synth:nhanhac', labelVi: 'Nhã nhạc & Chuông chùa', labelEn: 'Court chimes & temple bell', source: 'synth', group: 'synth' },
+  { id: 'synth:river', labelVi: 'Sóng nước Sông Hương', labelEn: 'Perfume River breeze', source: 'synth', group: 'synth' },
+  { id: 'synth:rain', labelVi: 'Mưa rơi Cố đô', labelEn: 'Imperial City rain', source: 'synth', group: 'synth' },
 ];
 
 const readStore = (key: string): string | null => {
@@ -44,15 +172,18 @@ export function createMusicController() {
     labelVi: item.name,
     labelEn: item.name,
     source: 'file',
+    group: 'file',
     url: item.url,
   }));
 
   const tracks: MusicTrackOption[] = [
     BUILTIN_TRACKS[0],
     ...fileTracks,
+    ...YOUTUBE_MUSIC_TRACKS,
     ...BUILTIN_TRACKS.slice(1),
   ];
 
+  const playableTracks = tracks.filter((t) => t.source !== 'off');
   const defaultTrackId = fileTracks.length > 0 ? fileTracks[0].id : 'synth:nhanhac';
   const savedTrack = readStore(STORAGE_TRACK_KEY);
   let currentTrackId = savedTrack && tracks.some((t) => t.id === savedTrack) ? savedTrack : defaultTrackId;
@@ -65,6 +196,9 @@ export function createMusicController() {
   let playing = false;
 
   let htmlAudio: HTMLAudioElement | null = null;
+  let ytIframe: HTMLIFrameElement | null = null;
+  let ytLoadedId = '';
+  let ytReady = false;
   let ctx: AudioContext | null = null;
   let masterGain: GainNode | null = null;
   let synthTimer: number | null = null;
@@ -73,6 +207,62 @@ export function createMusicController() {
 
   const emit = () => listeners.forEach((fn) => fn());
   const effectiveVolume = () => (muted || pausedForVideo || currentTrackId === 'off' ? 0 : volume);
+
+  function postYouTubeCmd(func: string, args: unknown[] = []): void {
+    const win = ytIframe?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+    } catch { /* ignore cross-origin post failure */ }
+  }
+
+  function syncYouTubePlayback(): void {
+    if (!ytIframe || !ytLoadedId) return;
+    const targetVol = effectiveVolume();
+    const volPct = Math.round(targetVol * 100);
+    postYouTubeCmd('setVolume', [volPct]);
+    if (targetVol <= 0 || !userEngaged || pausedForVideo || muted) {
+      postYouTubeCmd('mute');
+      postYouTubeCmd('pauseVideo');
+    } else {
+      postYouTubeCmd('unMute');
+      postYouTubeCmd('setVolume', [volPct]);
+      postYouTubeCmd('playVideo');
+    }
+  }
+
+  function ensureYouTubeElement(): HTMLIFrameElement | null {
+    if (typeof document === 'undefined') return null;
+    if (!ytIframe) {
+      ytIframe = document.createElement('iframe');
+      ytIframe.id = 'music-yt-host';
+      ytIframe.setAttribute('aria-hidden', 'true');
+      ytIframe.tabIndex = -1;
+      ytIframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+      ytIframe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:2px;height:2px;opacity:0;pointer-events:none;border:0;';
+      ytIframe.addEventListener('load', () => {
+        if (!ytLoadedId) return;
+        ytReady = true;
+        // Ask YouTube IFrame API to start sending events & sync volume cleanly.
+        try {
+          ytIframe?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'hue-music' }), '*');
+        } catch { /* ignore */ }
+        syncYouTubePlayback();
+      });
+      document.body.appendChild(ytIframe);
+    }
+    return ytIframe;
+  }
+
+  function stopYouTubeAudio(unload = false): void {
+    if (!ytIframe) return;
+    postYouTubeCmd('pauseVideo');
+    if (unload && ytLoadedId) {
+      ytLoadedId = '';
+      ytReady = false;
+      ytIframe.removeAttribute('src');
+    }
+  }
 
   function ensureAudioElement(): HTMLAudioElement {
     if (!htmlAudio) {
@@ -289,9 +479,14 @@ export function createMusicController() {
       masterGain.gain.setTargetAtTime(targetVol, ctx.currentTime, 0.06);
     }
 
+    if (track.source !== 'youtube') {
+      stopYouTubeAudio(true);
+    }
+
     if (track.source === 'off' || muted || pausedForVideo || volume <= 0 || !userEngaged) {
       stopFileAudio();
       stopSynth();
+      if (track.source === 'youtube') stopYouTubeAudio(false);
       playing = false;
       emit();
       return;
@@ -315,6 +510,30 @@ export function createMusicController() {
         playing = true;
         emit();
       }
+      return;
+    }
+
+    if (track.source === 'youtube' && track.ytId) {
+      stopFileAudio();
+      stopSynth();
+      const iframe = ensureYouTubeElement();
+      if (!iframe) {
+        playing = false;
+        emit();
+        return;
+      }
+      if (ytLoadedId !== track.ytId) {
+        ytLoadedId = track.ytId;
+        ytReady = false;
+        const originParam = location.protocol.startsWith('http')
+          ? `&origin=${encodeURIComponent(location.origin)}`
+          : '';
+        iframe.src = `https://www.youtube.com/embed/${track.ytId}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&loop=1&playlist=${track.ytId}${originParam}`;
+      } else if (ytReady) {
+        syncYouTubePlayback();
+      }
+      playing = true;
+      emit();
       return;
     }
 
@@ -343,20 +562,35 @@ export function createMusicController() {
   function handleGlobalGesture(event: Event): void {
     const target = event.target as HTMLElement | null;
     if (target?.closest?.('#video-modal')) return;
+    const track = tracks.find((t) => t.id === currentTrackId);
     const needsResume =
       !userEngaged ||
       (!muted && !pausedForVideo && currentTrackId !== 'off' && volume > 0 && (
         (ctx && ctx.state === 'suspended') ||
         (htmlAudio && htmlAudio.paused) ||
+        (track?.source === 'youtube' && !playing) ||
         !playing
       ));
     if (needsResume) unlockAndPlay();
+  }
+
+  function handleWindowMessage(event: MessageEvent): void {
+    if (!ytIframe || event.source !== ytIframe.contentWindow) return;
+    if (typeof event.data !== 'string' || !event.data.startsWith('{')) return;
+    try {
+      const msg = JSON.parse(event.data) as { event?: string };
+      if (msg.event === 'onReady') {
+        ytReady = true;
+        syncYouTubePlayback();
+      }
+    } catch { /* ignore malformed messages */ }
   }
 
   if (typeof window !== 'undefined') {
     window.addEventListener('pointerdown', handleGlobalGesture, { capture: true, passive: true });
     window.addEventListener('touchstart', handleGlobalGesture, { capture: true, passive: true });
     window.addEventListener('keydown', handleGlobalGesture, { capture: true, passive: true });
+    window.addEventListener('message', handleWindowMessage);
   }
 
   function setTrack(trackId: string): void {
@@ -370,6 +604,15 @@ export function createMusicController() {
     stopSynth();
     userEngaged = true;
     applyPlaybackState();
+  }
+
+  function stepTrack(delta: number): void {
+    if (!playableTracks.length) return;
+    const idx = playableTracks.findIndex((t) => t.id === currentTrackId);
+    const nextIdx = idx < 0
+      ? 0
+      : ((idx + delta) % playableTracks.length + playableTracks.length) % playableTracks.length;
+    setTrack(playableTracks[nextIdx].id);
   }
 
   function setVolume(nextVol: number): void {
@@ -397,6 +640,7 @@ export function createMusicController() {
 
   return {
     tracks,
+    get activeTrack() { return tracks.find((t) => t.id === currentTrackId) || tracks[0]; },
     get hasFolderAudio() { return fileTracks.length > 0; },
     get trackId() { return currentTrackId; },
     get volume() { return volume; },
@@ -404,6 +648,8 @@ export function createMusicController() {
     get playing() { return playing; },
     unlockAndPlay,
     setTrack,
+    nextTrack: () => stepTrack(1),
+    prevTrack: () => stepTrack(-1),
     setVolume,
     toggleMute,
     setVideoActive,

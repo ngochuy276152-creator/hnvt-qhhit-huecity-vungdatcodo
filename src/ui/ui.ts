@@ -1,4 +1,5 @@
 import { videos } from 'virtual:hue-media';
+import { fetchDataJSON } from '../app/data-loader.ts';
 import { STR, NOTES, QUICK } from './content.ts';
 import { createSearch } from './search.ts';
 import { isCoarse } from '../config.ts';
@@ -176,11 +177,13 @@ function bindToolbarEvents(opts: {
   pickCapturePreset: (preset: string) => void;
   openVideoModal: () => void;
   closeVideoModal: () => void;
+  prevVideo: () => void;
+  nextVideo: () => void;
 }): void {
   const {
     handlers, timeButtons, weatherButtons, getLang, getTimeIdx, getCurrentPlace, pickLang,
     hideCard, prevShot, nextShot, applyText, toggleMenu, closeMenus, pickCapturePreset,
-    openVideoModal, closeVideoModal,
+    openVideoModal, closeVideoModal, prevVideo, nextVideo,
   } = opts;
 
   const settingsBtn = byId('btn-settings');
@@ -222,18 +225,36 @@ function bindToolbarEvents(opts: {
     if (!toolsMenu.hidden && !byId('tools-wrap').contains(target)) closeMenus();
   });
 
-  // Settings: Music controls
+  // Settings: Music controls (throttle YouTube postMessage volume sync while sliding)
   const musicVolSlider = byId<HTMLInputElement>('music-volume');
   const musicTrackSelect = byId<HTMLSelectElement>('music-track');
   const musicMuteBtn = byId('btn-music-mute');
+  let musicVolTimer = 0;
+  let pendingMusicVol = NaN;
   musicVolSlider.addEventListener('input', () => {
-    handlers.music?.setVolume(parseFloat(musicVolSlider.value) / 100);
+    pendingMusicVol = parseFloat(musicVolSlider.value) / 100;
+    const pct = Math.round(pendingMusicVol * 100);
+    byId('music-volume-val').textContent = handlers.music?.muted ? '0%' : `${pct}%`;
+    if (!musicVolTimer) {
+      musicVolTimer = window.setTimeout(() => {
+        musicVolTimer = 0;
+        if (Number.isFinite(pendingMusicVol)) {
+          handlers.music?.setVolume(pendingMusicVol);
+        }
+      }, 60);
+    }
   });
   musicTrackSelect.addEventListener('change', () => {
     handlers.music?.setTrack(musicTrackSelect.value);
   });
   musicMuteBtn.addEventListener('click', () => {
     handlers.music?.toggleMute();
+  });
+  document.getElementById('btn-music-prev')?.addEventListener('click', () => {
+    handlers.music?.prevTrack?.();
+  });
+  document.getElementById('btn-music-next')?.addEventListener('click', () => {
+    handlers.music?.nextTrack?.();
   });
 
   // Settings: Graphics & ink look
@@ -263,7 +284,14 @@ function bindToolbarEvents(opts: {
     });
   });
   const timeSlider = byId<HTMLInputElement>('time-slider');
-  timeSlider.addEventListener('input', () => handlers.time(parseFloat(timeSlider.value)));
+  let timeSliderRaf = 0;
+  timeSlider.addEventListener('input', () => {
+    if (timeSliderRaf) return;
+    timeSliderRaf = requestAnimationFrame(() => {
+      timeSliderRaf = 0;
+      handlers.time(parseFloat(timeSlider.value));
+    });
+  });
   timeButtons.forEach((btn) => btn.addEventListener('click', () => handlers.time(+btn.dataset.time!)));
   document.querySelectorAll<HTMLButtonElement>('#seg-season button').forEach((btn) => {
     btn.addEventListener('click', () => handlers.season?.(+btn.dataset.season!));
@@ -316,9 +344,11 @@ function bindToolbarEvents(opts: {
   byId('card-shot-prev').addEventListener('click', (event) => { event.stopPropagation(); prevShot(); });
   byId('card-shot-next').addEventListener('click', (event) => { event.stopPropagation(); nextShot(); });
 
-  // Video modal close & backdrop dismiss
+  // Video modal close, prev/next & backdrop dismiss
   const videoModal = byId<HTMLDialogElement>('video-modal');
   byId('video-close').addEventListener('click', closeVideoModal);
+  document.getElementById('video-prev')?.addEventListener('click', prevVideo);
+  document.getElementById('video-next')?.addEventListener('click', nextVideo);
   videoModal.addEventListener('click', (event) => {
     if (event.target === videoModal) closeVideoModal();
   });
@@ -332,11 +362,16 @@ function bindToolbarEvents(opts: {
 
   let isNarrow = innerWidth <= BREAKPOINT_NARROW_PX;
   let isMid = innerWidth < BREAKPOINT_MID_PX;
+  let uiResizeRaf = 0;
   addEventListener('resize', () => {
-    if (isNarrow === (innerWidth <= BREAKPOINT_NARROW_PX) && isMid === (innerWidth < BREAKPOINT_MID_PX)) return;
-    isNarrow = innerWidth <= BREAKPOINT_NARROW_PX;
-    isMid = innerWidth < BREAKPOINT_MID_PX;
-    applyText();
+    if (uiResizeRaf) return;
+    uiResizeRaf = requestAnimationFrame(() => {
+      uiResizeRaf = 0;
+      if (isNarrow === (innerWidth <= BREAKPOINT_NARROW_PX) && isMid === (innerWidth < BREAKPOINT_MID_PX)) return;
+      isNarrow = innerWidth <= BREAKPOINT_NARROW_PX;
+      isMid = innerWidth < BREAKPOINT_MID_PX;
+      applyText();
+    });
   });
 }
 
@@ -363,6 +398,28 @@ export function createUI(data: any, handlers: any) {
   const { listEl, buttons: listButtons } = buildQuickStrip(placeById, handlers);
   const { hint, hideHint } = createHintController();
 
+  const captureChips = [...document.querySelectorAll<HTMLButtonElement>('#capture-row [data-preset]')];
+  const seasonButtons = [...document.querySelectorAll<HTMLButtonElement>('#seg-season button')];
+  const translatableEls = [...document.querySelectorAll<HTMLElement>('[data-t]')];
+  const settingsMenuEl = byId('settings-menu');
+  const toolsMenuEl = byId('tools-menu');
+  const btnSettingsEl = byId('btn-settings');
+  const btnToolsEl = byId('btn-tools');
+  const musicTrackSelectEl = byId<HTMLSelectElement>('music-track');
+  const musicVolSliderEl = byId<HTMLInputElement>('music-volume');
+  const musicVolValEl = byId('music-volume-val');
+  const musicMuteBtnEl = byId('btn-music-mute');
+  const musicSourceNoteEl = byId('music-source-note');
+  const timeSliderEl = byId<HTMLInputElement>('time-slider');
+  const timeClockValEl = byId('time-clock-val');
+  const themeMetaEl = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  const needleEl = byId('needle');
+  const loaderEl = byId('loader');
+  const loaderBarEl = byId('loader-bar');
+  const cardEl = byId('card');
+  const cardImgEl = byId<HTMLImageElement>('card-img');
+  cardImgEl.loading = 'lazy';
+
   let stories: Record<string, any> | null = null;
   let storiesAsked = false;
   let shotIndex = 0;
@@ -373,30 +430,28 @@ export function createUI(data: any, handlers: any) {
   let activeVideoIndex = 0;
 
   function refreshCaptureSizes() {
-    document.querySelectorAll<HTMLButtonElement>('#capture-row [data-preset]').forEach((btn) => {
+    for (const btn of captureChips) {
       const size = btn.dataset.preset && handlers.captureSize?.(btn.dataset.preset);
       const small = btn.querySelector('small');
       if (small) small.textContent = size ? `${size.width}×${size.height}` : '';
-    });
+    }
   }
 
   function closeMenus() {
-    const settingsMenu = byId('settings-menu');
-    const toolsMenu = byId('tools-menu');
-    if (!settingsMenu.hidden) {
-      settingsMenu.hidden = true;
-      byId('btn-settings').setAttribute('aria-expanded', 'false');
+    if (!settingsMenuEl.hidden) {
+      settingsMenuEl.hidden = true;
+      btnSettingsEl.setAttribute('aria-expanded', 'false');
     }
-    if (!toolsMenu.hidden) {
-      toolsMenu.hidden = true;
-      byId('btn-tools').setAttribute('aria-expanded', 'false');
+    if (!toolsMenuEl.hidden) {
+      toolsMenuEl.hidden = true;
+      btnToolsEl.setAttribute('aria-expanded', 'false');
     }
   }
 
   function toggleMenu(which: 'settings' | 'tools', focusFirst = false) {
     const isSettings = which === 'settings';
-    const targetMenu = byId(isSettings ? 'settings-menu' : 'tools-menu');
-    const targetBtn = byId(isSettings ? 'btn-settings' : 'btn-tools');
+    const targetMenu = isSettings ? settingsMenuEl : toolsMenuEl;
+    const targetBtn = isSettings ? btnSettingsEl : btnToolsEl;
     const opening = targetMenu.hidden;
     closeMenus();
     if (!opening) return;
@@ -410,32 +465,57 @@ export function createUI(data: any, handlers: any) {
   function syncMusic() {
     const music = handlers.music;
     if (!music) return;
-    const selectEl = byId<HTMLSelectElement>('music-track');
-    if (selectEl.options.length !== music.tracks.length || selectEl.dataset.lang !== lang) {
+    const selectEl = musicTrackSelectEl;
+    if (selectEl.dataset.count !== String(music.tracks.length) || selectEl.dataset.lang !== lang) {
       selectEl.textContent = '';
       selectEl.dataset.lang = lang;
+      selectEl.dataset.count = String(music.tracks.length);
+
+      const groupLabels: Record<string, string> = {
+        file: strings.musicGroupFile,
+        songs: strings.musicGroupSongs,
+        heritage: strings.musicGroupHeritage,
+        synth: strings.musicGroupSynth,
+      };
+      const optgroups = new Map<string, HTMLOptGroupElement>();
+
       for (const track of music.tracks) {
         const opt = document.createElement('option');
         opt.value = track.id;
         opt.textContent = lang === 'vi' ? track.labelVi : track.labelEn;
-        selectEl.appendChild(opt);
+        const groupKey = track.group || 'system';
+        if (groupKey === 'system' || !groupLabels[groupKey]) {
+          selectEl.appendChild(opt);
+        } else {
+          let grp = optgroups.get(groupKey);
+          if (!grp) {
+            grp = document.createElement('optgroup');
+            grp.label = groupLabels[groupKey];
+            optgroups.set(groupKey, grp);
+            selectEl.appendChild(grp);
+          }
+          grp.appendChild(opt);
+        }
       }
     }
     selectEl.value = music.trackId;
 
     const pct = Math.round(music.volume * 100);
-    const volSlider = byId<HTMLInputElement>('music-volume');
-    if (Number(volSlider.value) !== pct) volSlider.value = String(pct);
-    byId('music-volume-val').textContent = music.muted ? '0%' : `${pct}%`;
+    if (Number(musicVolSliderEl.value) !== pct) musicVolSliderEl.value = String(pct);
+    musicVolValEl.textContent = music.muted ? '0%' : `${pct}%`;
 
-    const muteBtn = byId('btn-music-mute');
-    muteBtn.setAttribute('aria-pressed', String(!!music.muted));
-    muteBtn.title = strings.musicMute;
-    muteBtn.setAttribute('aria-label', strings.musicMute);
+    musicMuteBtnEl.setAttribute('aria-pressed', String(!!music.muted));
+    musicMuteBtnEl.title = strings.musicMute;
+    musicMuteBtnEl.setAttribute('aria-label', strings.musicMute);
 
-    byId('music-source-note').textContent = music.hasFolderAudio
-      ? strings.musicFolderReady
-      : strings.musicBuiltinNote;
+    const active = music.activeTrack;
+    if (active?.source === 'youtube' && active.channel) {
+      musicSourceNoteEl.textContent = strings.musicYoutubeNote.replace('{channel}', active.channel);
+    } else {
+      byId('music-source-note').textContent = music.hasFolderAudio
+        ? strings.musicFolderReady
+        : strings.musicBuiltinNote;
+    }
   }
 
   function describeVideo(file: string, fallbackName: string) {
@@ -461,10 +541,14 @@ export function createUI(data: any, handlers: any) {
     };
   }
 
+  type VideoCategory = 'all' | 'landscape' | 'culture' | 'music';
+
   interface PlaylistItem {
     id?: string;
     file?: string;
     name: string;
+    channel?: string;
+    category: 'landscape' | 'culture' | 'music';
     url: string;
     source: 'local' | 'youtube' | 'cloudinary' | 'online';
     thumbnail?: string;
@@ -473,7 +557,21 @@ export function createUI(data: any, handlers: any) {
     tag?: string;
   }
 
+  const PLAYLIST_ITEM_W = 256;
+  const PLAYLIST_GAP = 10;
+  const PLAYLIST_STEP = PLAYLIST_ITEM_W + PLAYLIST_GAP;
+  const PLAYLIST_OVERSCAN = 3;
+
   let allVideos: PlaylistItem[] = [];
+  let filteredVideos: PlaylistItem[] = [];
+  let activeVideoFilter: VideoCategory = 'all';
+  let renderedFilterKey = '';
+  let renderedStartIdx = -1;
+  let renderedEndIdx = -1;
+  let playlistTrackEl: HTMLDivElement | null = null;
+  let playlistSliceEl: HTMLDivElement | null = null;
+  let playlistScrollBound = false;
+  let playlistScrollRaf = 0;
   let onlineVideosLoaded = false;
 
   function parseYouTubeId(url: string): string | null {
@@ -483,30 +581,85 @@ export function createUI(data: any, handlers: any) {
     return null;
   }
 
+  function inferLocalCategory(file: string, name: string): 'landscape' | 'culture' | 'music' {
+    const low = `${file} ${name}`.toLowerCase();
+    if (low.includes('đậm tình') || low.includes('xhtdrlx') || low.includes('nhạc') || low.includes('ca huế')) {
+      return 'music';
+    }
+    if (low.includes('quốc học') || low.includes('130') || low.includes('văn hóa') || low.includes('di sản')) {
+      return 'culture';
+    }
+    return 'landscape';
+  }
+
+  function applyVideoFilter(cat: VideoCategory, preserveActive = true) {
+    const prevUrl = preserveActive ? filteredVideos[activeVideoIndex]?.url : '';
+    activeVideoFilter = cat;
+    filteredVideos = cat === 'all' ? allVideos : allVideos.filter((v) => v.category === cat);
+    const preservedIdx = prevUrl ? filteredVideos.findIndex((v) => v.url === prevUrl) : -1;
+    activeVideoIndex = preservedIdx >= 0 ? preservedIdx : 0;
+    renderVideoFilters();
+    loadVideoAt(activeVideoIndex, false);
+  }
+
+  function renderVideoFilters() {
+    const filterBar = document.getElementById('video-filters');
+    if (!filterBar) return;
+    const counts: Record<VideoCategory, number> = {
+      all: allVideos.length,
+      landscape: allVideos.filter((v) => v.category === 'landscape').length,
+      culture: allVideos.filter((v) => v.category === 'culture').length,
+      music: allVideos.filter((v) => v.category === 'music').length,
+    };
+    const tabs: Array<{ key: VideoCategory; label: string }> = [
+      { key: 'all', label: strings.videoCatAll },
+      { key: 'landscape', label: strings.videoCatLandscape },
+      { key: 'culture', label: strings.videoCatCulture },
+      { key: 'music', label: strings.videoCatMusic },
+    ];
+    filterBar.textContent = '';
+    for (const tab of tabs) {
+      if (tab.key !== 'all' && counts[tab.key] === 0) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'video-filter-pill';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(activeVideoFilter === tab.key));
+      btn.textContent = `${tab.label} (${counts[tab.key]})`;
+      btn.addEventListener('click', () => applyVideoFilter(tab.key, true));
+      filterBar.appendChild(btn);
+    }
+  }
+
   async function initVideoList() {
     if (onlineVideosLoaded) return;
     onlineVideosLoaded = true;
     const localItems: PlaylistItem[] = videos.map((v) => ({
       file: v.file,
       name: v.name,
+      category: inferLocalCategory(v.file, v.name),
       url: v.url,
       source: 'local',
     }));
     try {
-      const res = await fetch('./data/online-videos.json');
-      if (res.ok) {
-        const list = await res.json();
+      const list = await fetchDataJSON('online-videos.json');
+      if (Array.isArray(list)) {
         const onlineItems: PlaylistItem[] = list.map((item: any) => {
           const ytId = parseYouTubeId(item.url);
           const isYt = !!ytId || item.source === 'youtube';
           const isCld = item.source === 'cloudinary' || item.url.includes('cloudinary');
+          const cat = item.category === 'landscape' || item.category === 'culture' || item.category === 'music'
+            ? item.category
+            : 'culture';
           return {
             id: item.id,
             file: item.url,
             name: item.title || item.name,
+            channel: item.channel || '',
+            category: cat,
             url: item.url,
             source: isYt ? 'youtube' : isCld ? 'cloudinary' : 'online',
-            thumbnail: item.thumbnail || (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : undefined),
+            thumbnail: item.thumbnail || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : undefined),
             song: item.song || item.title || item.name,
             credits: item.credits || '',
             tag: item.tag || '',
@@ -519,41 +672,131 @@ export function createUI(data: any, handlers: any) {
     } catch {
       allVideos = localItems;
     }
-    setupVideoInputHandler();
+    filteredVideos = allVideos;
+    renderedFilterKey = '';
   }
 
-  let videoInputBound = false;
-  function setupVideoInputHandler() {
-    if (videoInputBound) return;
-    videoInputBound = true;
-    const addBtn = byId<HTMLButtonElement>('btn-add-video');
-    const urlInput = byId<HTMLInputElement>('video-url-input');
-    if (!addBtn || !urlInput) return;
-    const handleAdd = () => {
-      const val = urlInput.value.trim();
-      if (!val) return;
-      const ytId = parseYouTubeId(val);
-      const isYt = !!ytId;
-      const isCld = val.includes('cloudinary');
-      const name = isYt ? `YouTube: ${ytId}` : `Video: ${val.split('/').pop()?.split('?')[0] || 'Trực Tuyến'}`;
-      const newItem: PlaylistItem = {
-        name,
-        url: val,
-        source: isYt ? 'youtube' : isCld ? 'cloudinary' : 'online',
-        song: name,
-        credits: `Nguồn phát trực tiếp: ${isYt ? 'YouTube' : isCld ? 'Cloudinary CDN' : 'Web Stream'}`,
-        tag: 'Video dung lượng lớn tải từ liên kết trực tuyến.',
-        thumbnail: isYt ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : undefined,
-      };
-      allVideos.unshift(newItem);
-      urlInput.value = '';
-      hint('Đã thêm video thành công!');
-      loadVideoAt(0, true);
-    };
-    addBtn.addEventListener('click', handleAdd);
-    urlInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') handleAdd();
-    });
+  function createPlaylistSlideButton(v: PlaylistItem, idx: number): HTMLButtonElement {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'video-slide-item';
+    item.dataset.idx = String(idx);
+    item.setAttribute('aria-pressed', String(idx === activeVideoIndex));
+
+    const vYtId = parseYouTubeId(v.url);
+    const isYt = v.source === 'youtube' || vYtId !== null;
+    const isCld = v.source === 'cloudinary' || v.url.includes('cloudinary');
+
+    if (v.thumbnail || isYt) {
+      const img = document.createElement('img');
+      const ytThumb = vYtId ? `https://i.ytimg.com/vi/${vYtId}/hqdefault.jpg` : '';
+      img.src = v.thumbnail || ytThumb;
+      img.alt = v.name;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.setAttribute('referrerpolicy', 'no-referrer');
+      item.appendChild(img);
+    } else {
+      const vidThumb = document.createElement('video');
+      vidThumb.src = v.url.startsWith('http') ? v.url : new URL(v.url, location.href).href;
+      vidThumb.muted = true;
+      vidThumb.preload = 'metadata';
+      vidThumb.setAttribute('playsinline', '');
+      item.appendChild(vidThumb);
+    }
+
+    const info = document.createElement('div');
+    info.className = 'video-slide-info';
+
+    const label = document.createElement('span');
+    label.className = 'video-slide-title';
+    label.textContent = v.name;
+    info.appendChild(label);
+
+    const badgeRow = document.createElement('div');
+    badgeRow.className = 'video-slide-meta';
+    const badge = document.createElement('span');
+    badge.className = `video-badge ${isYt ? 'yt' : isCld ? 'cld' : 'local'}`;
+    badge.textContent = isYt ? (v.channel || 'YouTube') : isCld ? 'Cloudinary' : 'Gốc';
+    badgeRow.appendChild(badge);
+    info.appendChild(badgeRow);
+
+    item.appendChild(info);
+    item.addEventListener('click', () => loadVideoAt(idx, true));
+    return item;
+  }
+
+  function updateVirtualizedPlaylist(force = false) {
+    const playlistEl = byId('video-playlist');
+    if (filteredVideos.length <= 1 || !playlistSliceEl) return;
+
+    const filterKey = `${activeVideoFilter}:${filteredVideos.length}`;
+    const viewW = playlistEl.clientWidth || 720;
+    const scrollL = playlistEl.scrollLeft;
+    const startIdx = Math.max(0, Math.floor(scrollL / PLAYLIST_STEP) - PLAYLIST_OVERSCAN);
+    const endIdx = Math.min(filteredVideos.length - 1, Math.ceil((scrollL + viewW) / PLAYLIST_STEP) + PLAYLIST_OVERSCAN);
+
+    if (!force && filterKey === renderedFilterKey && startIdx === renderedStartIdx && endIdx === renderedEndIdx) {
+      const children = playlistSliceEl.children;
+      for (let i = 0; i < children.length; i++) {
+        const btn = children[i] as HTMLButtonElement;
+        btn.setAttribute('aria-pressed', String(Number(btn.dataset.idx) === activeVideoIndex));
+      }
+      return;
+    }
+
+    renderedFilterKey = filterKey;
+    renderedStartIdx = startIdx;
+    renderedEndIdx = endIdx;
+    playlistSliceEl.style.transform = `translate3d(${startIdx * PLAYLIST_STEP}px, 0, 0)`;
+    const frag = document.createDocumentFragment();
+    for (let i = startIdx; i <= endIdx; i++) {
+      frag.appendChild(createPlaylistSlideButton(filteredVideos[i], i));
+    }
+    playlistSliceEl.textContent = '';
+    playlistSliceEl.appendChild(frag);
+  }
+
+  function renderPlaylistDOM() {
+    const playlistEl = byId('video-playlist');
+    if (filteredVideos.length <= 1) {
+      playlistEl.hidden = true;
+      playlistEl.textContent = '';
+      playlistTrackEl = null;
+      playlistSliceEl = null;
+      renderedStartIdx = -1;
+      renderedEndIdx = -1;
+      renderedFilterKey = `${activeVideoFilter}:${filteredVideos.length}`;
+      return;
+    }
+
+    playlistEl.hidden = false;
+    if (!playlistTrackEl || !playlistSliceEl) {
+      playlistEl.textContent = '';
+      playlistTrackEl = document.createElement('div');
+      playlistTrackEl.className = 'video-slider-track';
+      playlistSliceEl = document.createElement('div');
+      playlistSliceEl.className = 'video-slider-slice';
+      playlistTrackEl.appendChild(playlistSliceEl);
+      playlistEl.appendChild(playlistTrackEl);
+    }
+
+    if (!playlistScrollBound) {
+      playlistScrollBound = true;
+      playlistEl.addEventListener('scroll', () => {
+        if (playlistScrollRaf) return;
+        playlistScrollRaf = requestAnimationFrame(() => {
+          playlistScrollRaf = 0;
+          updateVirtualizedPlaylist(false);
+        });
+      }, { passive: true });
+    }
+
+    const totalW = Math.max(PLAYLIST_ITEM_W, filteredVideos.length * PLAYLIST_STEP - PLAYLIST_GAP);
+    playlistTrackEl.style.width = `${totalW}px`;
+    renderedStartIdx = -1;
+    renderedEndIdx = -1;
+    updateVirtualizedPlaylist(true);
   }
 
   function loadVideoAt(idx: number, autoPlay: boolean) {
@@ -562,8 +805,9 @@ export function createUI(data: any, handlers: any) {
     const emptyEl = byId('video-empty');
     const playlistEl = byId('video-playlist');
     const descEl = byId('video-desc');
+    const counterEl = document.getElementById('video-counter');
 
-    if (!allVideos.length) {
+    if (!filteredVideos.length) {
       player.hidden = true;
       player.removeAttribute('src');
       if (ytPlayer) {
@@ -573,12 +817,14 @@ export function createUI(data: any, handlers: any) {
       emptyEl.hidden = false;
       playlistEl.hidden = true;
       descEl.hidden = true;
+      if (counterEl) counterEl.textContent = '0 / 0';
       return;
     }
 
-    activeVideoIndex = ((idx % allVideos.length) + allVideos.length) % allVideos.length;
-    const current = allVideos[activeVideoIndex];
+    activeVideoIndex = ((idx % filteredVideos.length) + filteredVideos.length) % filteredVideos.length;
+    const current = filteredVideos[activeVideoIndex];
     emptyEl.hidden = true;
+    if (counterEl) counterEl.textContent = `${activeVideoIndex + 1} / ${filteredVideos.length}`;
 
     const ytId = parseYouTubeId(current.url);
     if (ytId) {
@@ -618,57 +864,22 @@ export function createUI(data: any, handlers: any) {
     tagEl.hidden = !meta.tag;
     descEl.hidden = false;
 
-    if (allVideos.length > 1) {
-      playlistEl.hidden = false;
-      playlistEl.textContent = '';
-      const track = document.createElement('div');
-      track.className = 'video-slider-track';
-      allVideos.forEach((v, i) => {
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'video-slide-item';
-        item.setAttribute('aria-pressed', String(i === activeVideoIndex));
-
-        const vYtId = parseYouTubeId(v.url);
-        const isYt = v.source === 'youtube' || vYtId !== null;
-        const isCld = v.source === 'cloudinary' || v.url.includes('cloudinary');
-
-        if (v.thumbnail || isYt) {
-          const img = document.createElement('img');
-          const ytThumb = vYtId ? `https://img.youtube.com/vi/${vYtId}/hqdefault.jpg` : '';
-          img.src = v.thumbnail || ytThumb || 'https://images.unsplash.com/photo-1599707367072-cd6ada2bc375?auto=format&fit=crop&w=300&q=80';
-          img.alt = v.name;
-          img.loading = 'lazy';
-          item.appendChild(img);
-        } else {
-          const vidThumb = document.createElement('video');
-          vidThumb.src = v.url.startsWith('http') ? v.url : new URL(v.url, location.href).href;
-          vidThumb.muted = true;
-          vidThumb.preload = 'metadata';
-          vidThumb.setAttribute('playsinline', '');
-          item.appendChild(vidThumb);
-        }
-
-        const info = document.createElement('div');
-        info.className = 'video-slide-info';
-
-        const label = document.createElement('span');
-        label.className = 'video-slide-title';
-        label.textContent = v.name;
-        info.appendChild(label);
-
-        const badge = document.createElement('span');
-        badge.className = `video-badge ${isYt ? 'yt' : isCld ? 'cld' : 'local'}`;
-        badge.textContent = isYt ? 'YouTube' : isCld ? 'Cloudinary' : 'Gốc';
-        info.appendChild(badge);
-
-        item.appendChild(info);
-        item.addEventListener('click', () => loadVideoAt(i, true));
-        track.appendChild(item);
-      });
-      playlistEl.appendChild(track);
+    const filterKey = `${activeVideoFilter}:${filteredVideos.length}`;
+    if (renderedFilterKey !== filterKey) {
+      renderPlaylistDOM();
     } else {
-      playlistEl.hidden = true;
+      updateVirtualizedPlaylist(false);
+    }
+
+    if (filteredVideos.length > 1) {
+      const itemLeft = activeVideoIndex * PLAYLIST_STEP;
+      const itemRight = itemLeft + PLAYLIST_ITEM_W;
+      const viewW = playlistEl.clientWidth || 720;
+      if (itemLeft < playlistEl.scrollLeft) {
+        playlistEl.scrollTo({ left: Math.max(0, itemLeft - 12), behavior: 'smooth' });
+      } else if (itemRight > playlistEl.scrollLeft + viewW) {
+        playlistEl.scrollTo({ left: itemRight - viewW + 12, behavior: 'smooth' });
+      }
     }
   }
 
@@ -678,6 +889,7 @@ export function createUI(data: any, handlers: any) {
     if (!onlineVideosLoaded) {
       await initVideoList();
     }
+    renderVideoFilters();
     loadVideoAt(activeVideoIndex, true);
     if (!dialog.open) dialog.showModal();
   }
@@ -741,7 +953,7 @@ export function createUI(data: any, handlers: any) {
     strings = STR[lang];
     document.documentElement.lang = lang;
     document.title = `Huế · ${strings.tagline}`;
-    document.querySelectorAll<HTMLElement>('[data-t]').forEach((el) => { el.textContent = strings[el.dataset.t!]; });
+    for (const el of translatableEls) el.textContent = strings[el.dataset.t!];
     listEl.setAttribute('aria-label', strings.places);
     refreshQuickStrip();
     search.refresh(currentPlace);
@@ -758,6 +970,10 @@ export function createUI(data: any, handlers: any) {
       'btn-vr': strings.vrTitle,
       'btn-open-video': strings.introVideo,
       'btn-music-mute': strings.musicMute,
+      'btn-music-prev': strings.musicPrev,
+      'btn-music-next': strings.musicNext,
+      'video-prev': strings.videoPrev,
+      'video-next': strings.videoNext,
       'btn-explore-exit': strings.exploreExit,
       'btn-exp-map': strings.expMapTitle,
       'btn-drive': strings.exploreDrive,
@@ -785,15 +1001,15 @@ export function createUI(data: any, handlers: any) {
     });
     byId('seg-weather').setAttribute('aria-label', strings.weatherLabel);
     byId('seg-season').setAttribute('aria-label', strings.seasonLabel);
-    document.querySelectorAll<HTMLButtonElement>('#seg-season button').forEach((btn) => {
+    for (const btn of seasonButtons) {
       const idx = +btn.dataset.season!;
       const label = strings.seasons[idx];
       btn.textContent = label;
       btn.title = label;
       btn.setAttribute('aria-label', label);
-    });
-    byId('time-slider').setAttribute('aria-label', strings.timeClockLabel);
-    byId('music-volume').setAttribute('aria-label', strings.musicVolume);
+    }
+    timeSliderEl.setAttribute('aria-label', strings.timeClockLabel);
+    musicVolSliderEl.setAttribute('aria-label', strings.musicVolume);
     for (const [id, tip] of Object.entries(tooltips)) {
       const el = document.getElementById(id);
       if (!el) continue;
@@ -837,8 +1053,7 @@ export function createUI(data: any, handlers: any) {
   function loadStories() {
     if (stories || storiesAsked) return;
     storiesAsked = true;
-    fetch(`${import.meta.env.BASE_URL}data/stories.json`)
-      .then((res) => { if (!res.ok) throw new Error(`stories.json: HTTP ${res.status}`); return res.json(); })
+    fetchDataJSON('stories.json')
       .then((json) => {
         stories = json || {};
         refreshQuickStrip();
@@ -998,6 +1213,8 @@ export function createUI(data: any, handlers: any) {
     },
     openVideoModal,
     closeVideoModal,
+    prevVideo: () => loadVideoAt(activeVideoIndex - 1, true),
+    nextVideo: () => loadVideoAt(activeVideoIndex + 1, true),
   });
 
   if (handlers.music) handlers.music.onChange(() => syncMusic());
@@ -1022,9 +1239,7 @@ export function createUI(data: any, handlers: any) {
     syncMusic,
     setGraphics,
     setCapturing(busy: boolean) {
-      document.querySelectorAll<HTMLButtonElement>('#capture-row [data-preset]').forEach((btn) => {
-        btn.disabled = busy;
-      });
+      for (const btn of captureChips) btn.disabled = busy;
     },
     firstHint() { hint(isCoarse() ? strings.hintTouch : strings.hintMouse, HINT_FIRST_MS); },
     setLabels(on: boolean) {
@@ -1044,8 +1259,7 @@ export function createUI(data: any, handlers: any) {
       const isNight = time >= TIME_NIGHT_THRESHOLD;
       const snappedIdx = Math.max(0, Math.min(2, Math.round(time)));
       document.body.dataset.time = isNight ? '2' : String(snappedIdx);
-      const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-      if (themeMeta) themeMeta.content = isNight ? THEME_COLOR_NIGHT : THEME_COLOR_DAY;
+      if (themeMetaEl) themeMetaEl.content = isNight ? THEME_COLOR_NIGHT : THEME_COLOR_DAY;
 
       const resolvedWeather = weather || (rain ? 'rain' : (mist && mist > 0.2 ? 'mist' : 'sunny'));
       weatherButtons.forEach((btn) => {
@@ -1055,9 +1269,8 @@ export function createUI(data: any, handlers: any) {
       });
 
       timeIdx = time;
-      const slider = byId<HTMLInputElement>('time-slider');
-      if (Math.abs(parseFloat(slider.value) - time) > 0.005) slider.value = String(time);
-      byId('time-clock-val').textContent = formatTimeClock(time);
+      if (Math.abs(parseFloat(timeSliderEl.value) - time) > 0.005) timeSliderEl.value = String(time);
+      timeClockValEl.textContent = formatTimeClock(time);
 
       timeButtons.forEach((btn) => {
         const active = +btn.dataset.time! === snappedIdx;
@@ -1065,23 +1278,26 @@ export function createUI(data: any, handlers: any) {
         btn.tabIndex = active ? 0 : -1;
       });
       if (typeof season === 'number') {
-        document.querySelectorAll<HTMLButtonElement>('#seg-season button').forEach((btn) => {
+        for (const btn of seasonButtons) {
           const active = +btn.dataset.season! === season;
           btn.setAttribute('aria-checked', String(active));
           btn.tabIndex = active ? 0 : -1;
-        });
+        }
       }
     },
     setHeading(rad: number) {
       const deg = Math.round((-rad * HEADING_TENTHS_FACTOR) / Math.PI) / 10;
       if (deg !== lastHeadingDeg) {
         lastHeadingDeg = deg;
-        byId('needle').style.transform = `rotate(${deg}deg)`;
+        needleEl.style.transform = `rotate(${deg}deg)`;
       }
     },
-    loaderProgress(progress: number) { byId('loader-bar').style.width = `${Math.round(progress * 100)}%`; },
+    loaderProgress(progress: number) {
+      const clamped = Math.max(0, Math.min(1, progress));
+      loaderBarEl.style.transform = `scaleX(${clamped})`;
+    },
     loaderDone() {
-      byId('loader').classList.add('done');
+      loaderEl.classList.add('done');
       document.body.classList.remove('loading');
       behindLoader.forEach((el) => { el.inert = false; });
     },

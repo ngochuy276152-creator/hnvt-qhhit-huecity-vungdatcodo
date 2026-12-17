@@ -14,6 +14,7 @@ import { asphaltTest } from './junctions.ts';
 import { buildRoads, overlayMaterial, inClearing, clearingsOf, type ClearingBox } from './city-roads.ts';
 import { buildBuildings } from './city-buildings.ts';
 import { infillPlanter } from './city-infill.ts';
+import { centralSuppressesInfill } from '../landmarks/central-buildings.ts';
 
 const DECIMETRES_PER_METRE = 10;
 const DEFAULT_LOD_REACH_M = 1500;
@@ -290,23 +291,29 @@ function roofClash(roofs: any[]) {
   const grid = new Map<number, any[]>();
   const cellKey = (i: number, j: number) => i * 100003 + j;
   for (const roof of roofs) {
+    roof._stamp = 0;
     const radius = Math.hypot(roof.w, roof.d) / 2 + roof.over;
     for (let i = Math.floor((roof.cx - radius) / ROOF_CLASH_GRID_M); i <= Math.floor((roof.cx + radius) / ROOF_CLASH_GRID_M); i++) {
       for (let j = Math.floor((roof.cz - radius) / ROOF_CLASH_GRID_M); j <= Math.floor((roof.cz + radius) / ROOF_CLASH_GRID_M); j++) {
         const key = cellKey(i, j);
-        const bucket = grid.get(key) || [];
-        if (!grid.has(key)) grid.set(key, bucket);
+        let bucket = grid.get(key);
+        if (!bucket) grid.set(key, bucket = []);
         bucket.push(roof);
       }
     }
   }
+  let stamp = 0;
   return (box: any, over: number, eaveY: number, roofH: number) => {
-    const nearby = new Set<any>(grid.get(cellKey(Math.floor(box.c[0] / ROOF_CLASH_GRID_M), Math.floor(box.c[1] / ROOF_CLASH_GRID_M))) || []);
-    if (!nearby.size) return false;
+    const nearby = grid.get(cellKey(Math.floor(box.c[0] / ROOF_CLASH_GRID_M), Math.floor(box.c[1] / ROOF_CLASH_GRID_M)));
+    if (!nearby || !nearby.length) return false;
+    stamp++;
     const ux = Math.cos(box.a), uz = Math.sin(box.a);
     const totalW = box.w + over * 2, totalD = box.d + over * 2;
     const stepsU = Math.max(2, Math.ceil(totalW)), stepsV = Math.max(2, Math.ceil(totalD));
-    for (const roof of nearby) {
+    for (let k = 0; k < nearby.length; k++) {
+      const roof = nearby[k];
+      if (roof._stamp === stamp) continue;
+      roof._stamp = stamp;
       if (roof.y0 > eaveY + roofH || roof.y0 + roof.h < eaveY) continue;
       const rx = Math.cos(roof.ang), rz = Math.sin(roof.ang);
       const halfW = roof.w / 2 + roof.over, halfD = roof.d / 2 + roof.over;
@@ -363,6 +370,7 @@ export function populate(world: any, data: any) {
     return out;
   };
   const houseOff = (x: number, z: number, width: number, depth: number, ang: number) => {
+    if (centralSuppressesInfill(x, z)) return true;
     const ux = Math.cos(ang), uz = Math.sin(ang);
     const vSamples = sampleAxis(depth);
     for (const u of sampleAxis(width)) {
